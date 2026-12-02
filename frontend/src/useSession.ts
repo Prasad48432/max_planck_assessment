@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Action, ServerEvent, Snapshot } from './protocol'
 
 export type Connection = 'connecting' | 'connected' | 'reconnecting' | 'replaced' | 'expired' | 'finished'
@@ -112,9 +112,11 @@ export function useSession(joined: boolean) {
 
 export function useCountdown(expiresAt: number | null) {
   const [now, setNow] = useState(() => performance.now())
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (expiresAt === null) return
-    const timer = window.setInterval(() => setNow(performance.now()), 200)
+    const sampleClock = () => setNow(performance.now())
+    sampleClock()
+    const timer = window.setInterval(sampleClock, 200)
     return () => window.clearInterval(timer)
   }, [expiresAt])
   return expiresAt === null ? null : Math.max(0, Math.ceil((expiresAt - now) / 1000))

@@ -3,6 +3,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
+import { PhaseStage } from './PhaseStage'
 import { labels } from './protocol'
 import type { Label, Result, Round, Snapshot } from './protocol'
 import { useCountdown, useSession } from './useSession'
@@ -107,7 +108,7 @@ export function App() {
               <ExperimentView state={snapshot} session={session} remaining={remaining} enabled={controlsEnabled}
                 onReturn={returnToEntry} />
             ) : (
-              <section className="surface loading-card phase-panel" aria-live="polite">
+              <section className="surface loading-card" aria-live="polite">
                 <span className="section-icon"><UsersRound size={20} aria-hidden="true" /></span>
                 <h1>Opening your session</h1>
                 <p>Your player identity will appear when the connection is ready.</p>
@@ -249,70 +250,57 @@ function ExperimentView({ state, session, remaining, enabled, onReturn }: {
   state: Snapshot; session: ReturnType<typeof useSession>; remaining: number | null; enabled: boolean
   onReturn: () => void
 }) {
-  if (state.phase === 'waiting') {
-    return (
-      <>
-        <div className="session-heading">
-          <h1>Waiting room</h1>
-          <p>{objective}</p>
-        </div>
-        <div className="experiment-grid">
-          <section className="surface waiting-card phase-panel" aria-live="polite">
-            <span className="section-icon"><UsersRound size={22} aria-hidden="true" /></span>
-            <h2>Waiting for the group</h2>
-            <p>You are Player {state.you}. The first discussion starts automatically when the group is ready.</p>
-            <span className="waiting-status"><i aria-hidden="true" />Waiting to begin</span>
-          </section>
-          <Participants you={state.you} />
-        </div>
-      </>
-    )
-  }
-  if (state.phase === 'completed' && state.result) {
-    return (
-      <>
-        <Progress state={state} />
-        <div className="session-heading">
-          <h1>Experiment complete</h1>
-          <p>Thank you for taking part. You may close this page.</p>
-          <StartNewExperiment onReturn={onReturn} />
-        </div>
-        <div className="experiment-grid">
-          <section className="surface result-card phase-panel" aria-labelledby="outcome-title">
-            <div className="outcome">
-              <span className="section-icon"><Flag size={20} aria-hidden="true" /></span>
-              <h2 id="outcome-title">{state.result.winner ? `Player ${state.result.winner} is the Decision Maker` : 'No Decision Maker elected'}</h2>
-            </div>
-            <div className="result-tally">
-              <h3>Final-round vote totals</h3>
-              <Tally result={state.result} />
-            </div>
-          </section>
-          <Participants you={state.you} />
-        </div>
-      </>
-    )
-  }
-
   const round = state.round as Round
+  const waiting = state.phase === 'waiting'
   const discussion = state.phase === 'discussion'
+  const result = state.phase === 'completed' ? state.result : null
+  const heading = waiting ? 'Waiting room'
+    : result ? 'Experiment complete'
+    : discussion ? 'Group discussion'
+    : round === 2 ? 'Final vote' : 'Preliminary vote'
+  const description = result ? 'Thank you for taking part. You may close this page.'
+    : discussion && round === 2 ? 'Continue the discussion before the final vote.' : objective
+
   return (
     <>
-      <Progress state={state} />
+      {!waiting && <Progress state={state} />}
       <div className="session-heading">
-        <h1>{discussion ? 'Group discussion' : round === 2 ? 'Final vote' : 'Preliminary vote'}</h1>
-        <p>{discussion && round === 2 ? 'Continue the discussion before the final vote.' : objective}</p>
-        {remaining !== null && <Timer seconds={remaining} />}
+        <h1>{heading}</h1>
+        <p>{description}</p>
+        {result && <StartNewExperiment onReturn={onReturn} />}
+        {!waiting && !result && remaining !== null && (
+          <Timer key={`${state.phase}-${round}`} seconds={remaining} />
+        )}
       </div>
       <div className="experiment-grid">
-        {discussion ? (
-          <Discussion key={round} state={state} round={round} enabled={enabled}
-            send={(text) => session.send({ type: 'send_message', round, text })} />
-        ) : (
-          <Voting key={round} state={state} round={round} enabled={enabled}
-            rejection={session.receipt} send={(choice) => session.send({ type: 'submit_vote', round, choice })} />
-        )}
-        <aside className="sidebar">
+        <PhaseStage phaseKey={`${state.phase}-${round}`}>
+          {waiting ? (
+            <section className="surface waiting-card" aria-live="polite">
+              <span className="section-icon"><UsersRound size={22} aria-hidden="true" /></span>
+              <h2>Waiting for the group</h2>
+              <p>You are Player {state.you}. The first discussion starts automatically when the group is ready.</p>
+              <span className="waiting-status"><i aria-hidden="true" />Waiting to begin</span>
+            </section>
+          ) : result ? (
+            <section className="surface result-card" aria-labelledby="outcome-title">
+              <div className="outcome">
+                <span className="section-icon"><Flag size={20} aria-hidden="true" /></span>
+                <h2 id="outcome-title">{result.winner ? `Player ${result.winner} is the Decision Maker` : 'No Decision Maker elected'}</h2>
+              </div>
+              <div className="result-tally">
+                <h3>Final-round vote totals</h3>
+                <Tally result={result} />
+              </div>
+            </section>
+          ) : discussion ? (
+            <Discussion state={state} round={round} enabled={enabled}
+              send={(text) => session.send({ type: 'send_message', round, text })} />
+          ) : (
+            <Voting state={state} round={round} enabled={enabled}
+              rejection={session.receipt} send={(choice) => session.send({ type: 'submit_vote', round, choice })} />
+          )}
+        </PhaseStage>
+        {waiting || result ? <Participants you={state.you} /> : <aside className="sidebar">
           <Participants you={state.you} />
           <section className="sidebar-note">
             <div className="card-title"><Shield size={17} aria-hidden="true" /><h2>{discussion ? 'Your identity' : 'Private ballot'}</h2></div>
@@ -326,7 +314,7 @@ function ExperimentView({ state, session, remaining, enabled, onReturn }: {
               <Tally result={state.preliminary} />
             </section>
           )}
-        </aside>
+        </aside>}
       </div>
     </>
   )
@@ -388,7 +376,7 @@ function Discussion({ state, round, enabled, send }: {
   }
 
   return (
-    <section className="surface discussion-card phase-panel" aria-labelledby="chat-title">
+    <section className="surface discussion-card" aria-labelledby="chat-title">
       <div className="panel-heading"><MessageSquare size={18} aria-hidden="true" /><h2 id="chat-title">Discussion</h2></div>
       <div className="conversation">
         <div className="chat-log" ref={log} role="log" aria-label="Discussion messages" tabIndex={0} onScroll={() => {
@@ -463,7 +451,7 @@ function Voting({ state, round, enabled, rejection, send }: {
     if (!locked && selection && send(selection)) setPendingAt(rejection)
   }
   return (
-    <section className="surface vote-card phase-panel" aria-labelledby="voting-title">
+    <section className="surface vote-card" aria-labelledby="voting-title">
       <div className="panel-heading"><Vote size={18} aria-hidden="true" /><h2 id="voting-title">Cast your vote</h2></div>
       <form onSubmit={submit}>
         <fieldset disabled={locked}>
@@ -485,7 +473,11 @@ function Voting({ state, round, enabled, rejection, send }: {
         </fieldset>
         <div className="vote-actions">
           {state.your_vote ? (
-            <span className="vote-confirmed" role="status"><Check size={17} aria-hidden="true" />Your vote for Player {state.your_vote} is recorded.</span>
+            <span className="vote-confirmed" role="status">
+              <Check className={pendingAt === rejection ? 'vote-receipt-icon' : undefined}
+                size={17} aria-hidden="true" />
+              Your vote for Player {state.your_vote} is recorded.
+            </span>
           ) : (
             <button type="submit" className="primary-button" disabled={locked || !selection}>
               {pendingAt === rejection ? 'Submitting…' : 'Submit vote'}<ArrowRight size={17} aria-hidden="true" />
@@ -506,7 +498,9 @@ function Tally({ result }: { result: Result }) {
           const total = result.totals[label]
           return (
             <li key={label}><Avatar label={label} /><span>Player {label}</span>
-              <span className="tally-track" aria-hidden="true"><i style={{ width: `${total / 3 * 100}%` }} /></span>
+              <span className="tally-track" aria-hidden="true">
+                {total > 0 && <i style={{ width: `${total / 3 * 100}%` }} />}
+              </span>
               <strong>{total} {total === 1 ? 'vote' : 'votes'}</strong>
             </li>
           )

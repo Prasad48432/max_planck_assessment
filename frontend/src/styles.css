@@ -33,6 +33,8 @@
   --danger: #f87171;
   --radius: 12px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-feedback: 150ms;
+  --motion-phase: 220ms;
 }
 
 body { margin: 0; min-width: 280px; }
@@ -68,6 +70,7 @@ h1, h2, h3 { letter-spacing: -.025em; }
 .connection i, .waiting-status i {
   flex: 0 0 6px; height: 6px; border-radius: 50%; background: var(--warning);
 }
+.connection i { transition: background-color var(--motion-feedback) var(--ease-out); }
 .connection.connected i, .connection.finished i { background: var(--success); }
 .main { flex: 1; padding-block: 35px 48px; }
 .surface { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); }
@@ -144,13 +147,18 @@ h1, h2, h3 { letter-spacing: -.025em; }
   margin: 0 0 25px; padding: 0 0 14px; border-bottom: 1px solid var(--border);
   color: var(--quiet); font-size: 12px; list-style: none;
 }
-.progress li { display: flex; align-items: center; gap: 7px; font-weight: 540; white-space: nowrap; }
+.progress li {
+  display: flex; align-items: center; gap: 7px; font-weight: 540; white-space: nowrap;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
 .progress li.current { color: var(--accent); font-weight: 640; }
 .progress li.done { color: var(--muted); }
 .step-symbol {
   display: grid; place-items: center; width: 21px; height: 21px;
   border: 1px solid var(--border); border-radius: 6px; background: var(--surface);
   font-size: 10px; font-variant-numeric: tabular-nums;
+  transition: background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out), color var(--motion-feedback) var(--ease-out);
 }
 .current .step-symbol { color: var(--accent); border-color: var(--accent-border); background: var(--accent-surface); }
 .done .step-symbol { color: var(--success); }
@@ -170,6 +178,9 @@ h1, h2, h3 { letter-spacing: -.025em; }
   display: flex; align-items: center; gap: 9px; min-width: 124px;
   padding: 7px 11px; color: var(--accent); background: var(--surface);
   border: 1px solid var(--border); border-radius: 8px;
+  transition: color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out);
 }
 .timer span { display: block; color: var(--muted); font-size: 11px; font-weight: 510; }
 .timer strong { display: block; font-size: 1.375rem; line-height: 1.1; font-weight: 620; font-variant-numeric: tabular-nums; }
@@ -291,35 +302,85 @@ fieldset:not(:disabled) .vote-option:not(.ineligible) { cursor: pointer; }
 .tally p { margin-top: 9px; color: var(--quiet); font-size: 12px; }
 
 @media (hover: hover) and (pointer: fine) {
+  :is(.primary-button, .secondary-button, .latest-button) { --button-hover-duration: 125ms; }
   .primary-button:hover:not(:disabled) { background: var(--accent-hover); }
   .secondary-button:hover:not(:disabled) { background: var(--raised); }
   .latest-button:hover { background: var(--accent-surface); }
   fieldset:not(:disabled) .vote-option:hover:not(.ineligible, :has(input:checked)) { background: var(--raised); }
 }
 
-.phase-panel { transition: opacity 180ms var(--ease-out); }
+.phase-stage { position: relative; min-width: 0; isolation: isolate; }
+.phase-current {
+  --entrance-opacity: .35;
+  position: relative; z-index: 1;
+  animation: fade-in var(--motion-feedback) var(--ease-out);
+}
+.phase-current:has(.vote-card, .result-card) { --entrance-opacity: .72; }
+.phase-outgoing {
+  position: absolute; inset: 0; overflow: clip; border-radius: var(--radius);
+  pointer-events: none; user-select: none;
+}
+.phase-departure { animation: phase-depart 165ms var(--ease-out) forwards; }
+.phase-departure * { animation: none; transition: none; }
+.message-arrival, .vote-receipt-icon { animation: fade-in var(--motion-feedback) var(--ease-out); }
 
-@starting-style {
-  .phase-panel { opacity: .8; }
+:is(.primary-button, .secondary-button, .latest-button):not(:disabled, :focus-visible) {
+  transition: background-color var(--button-hover-duration, 0ms) var(--ease-out),
+    transform var(--button-press-duration, 0ms) var(--ease-out);
+}
+fieldset:not(:disabled, :has(input:focus-visible)) .vote-option:not(.ineligible) {
+  transition: background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out);
+}
+fieldset:not(:disabled, :has(input:focus-visible)) .vote-option input::before {
+  transition: opacity 125ms var(--ease-out);
+}
+
+@keyframes fade-in {
+  from { opacity: var(--entrance-opacity, .5); }
+}
+@keyframes phase-depart {
+  to { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .phase-panel { transition-property: opacity, transform; }
-  .message-arrival { transition: opacity 125ms var(--ease-out), transform 125ms var(--ease-out); }
-  .primary-button, .secondary-button, .latest-button { transition: transform 100ms var(--ease-out); }
+  .phase-current { animation: rise-in var(--motion-phase) var(--ease-out); }
+  .phase-current:has(.vote-card, .result-card) { --entrance-offset: 4px; }
+  .phase-current .message-arrival {
+    --entrance-opacity: .4;
+    animation: rise-in 200ms var(--ease-out);
+  }
+  .phase-current .vote-receipt-icon {
+    --entrance-opacity: .38;
+    --entrance-offset: 3px;
+    animation: rise-in var(--motion-feedback) var(--ease-out);
+  }
+  :is(.primary-button, .secondary-button, .latest-button) { --button-press-duration: 100ms; }
   :is(.primary-button, .secondary-button, .latest-button):active:not(:disabled, :focus-visible) {
+    --button-press-duration: 125ms;
     transform: scale(.97);
-    transition-duration: 160ms;
   }
-  .vote-option input:not(:focus-visible)::before {
-    transform: scale(.9);
-    transition: opacity 125ms var(--ease-out), transform 125ms var(--ease-out);
-  }
-  .vote-option input:checked:not(:focus-visible)::before { transform: scale(1); }
 
-  @starting-style {
-    .phase-panel { transform: translateY(4px); }
-    .message-arrival { opacity: .78; transform: translateY(2px); }
+  .phase-current :is(.vote-option, .result-tally .tally li) {
+    --entrance-opacity: .62;
+    --entrance-offset: 8px;
+    animation: rise-in 190ms var(--ease-out) var(--row-delay, 0ms) backwards;
+  }
+  .phase-current :is(.vote-option, .result-tally .tally li):nth-last-child(2) { --row-delay: 36ms; }
+  .phase-current :is(.vote-option, .result-tally .tally li):last-child { --row-delay: 78ms; }
+  .phase-current .result-tally .tally-track i {
+    transform-origin: left center;
+    animation: tally-fill 210ms var(--ease-out) var(--row-delay, 0ms) backwards;
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: var(--entrance-opacity, .5);
+      transform: translateY(var(--entrance-offset, 8px));
+    }
+  }
+  @keyframes tally-fill {
+    from { transform: scaleX(.16); }
   }
 }
 

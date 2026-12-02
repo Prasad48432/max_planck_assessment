@@ -1,7 +1,7 @@
 experiment:
   rounds: 2
-  discussion_duration_seconds: 60
-  voting_duration_seconds: 30
+  discussion_duration_seconds: 30
+  voting_duration_seconds: 15
   reveal_intermediate_results: false
   allow_self_vote: true
 

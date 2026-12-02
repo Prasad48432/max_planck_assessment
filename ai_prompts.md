@@ -1797,3 +1797,73 @@ so should i paste it directly into the text box or create agents.md file or what
 ~~~~
 
 </details>
+
+## Codex perceptible experiment motion on 2026-12-03
+
+- **Tools** OpenAI Codex (CLI reports 0.171.0-alpha.13.2), PowerShell, ripgrep, read-only Git, Codex file editing tools, npm, TypeScript, Vite, Docker Compose, Python 3.12 smoke driver, PostgreSQL and psql, Playwright Core, Chrome 158.0.8127.89, and Chrome DevTools Protocol.
+- **Model** The session identifies the GPT-6 family. The exact model identifier and reasoning effort require manual confirmation.
+- **Skills used** `emil-design-eng`, `find-animation-opportunities`, `improve-animations`, `animate`, `choreograph`, `animation-performance`, and `review-animations`.
+
+### Original prompt
+
+~~~~text
+I reverted the changes from the previous session because I couldn't see any noticeable animations in the application.
+
+
+
+When I say subtle animations, I don't mean animations that are so subtle they become practically invisible. I want noticeable but tasteful motion that makes the interface feel polished, fluid, and responsive without being distracting.
+
+
+
+Focus on:
+
+- Smooth fade-in and fade-out transitions between experiment phases.
+- Staggered entrance animations when displaying voting options.
+- Staggered reveal of voting results and animated vote distribution bars.
+- Smooth entrance animations for incoming chat messages.
+- Subtle transitions for countdown timer states, status indicators, and round progression.
+- Responsive hover, press, and selection feedback.
+
+Use the installed animation and design engineering skills, particularly Emil Kowalski's principles, to achieve a refined, natural motion experience.
+
+
+
+Avoid excessive bouncing, dramatic movements, unnecessary delays, or decorative animations. The animations should be clearly perceptible while maintaining the application's professional research-oriented aesthetic.
+
+
+
+Most importantly, inspect the actual running application in the browser and verify that the animations are visibly working. Investigate whether existing CSS, component mounting behavior, or reduced-motion settings are preventing animations from appearing.
+
+
+
+Do not simply add animation classes and assume they work.
+
+
+
+Preserve the existing UI design, application functionality, timer accuracy, WebSocket communication, and backend logic.
+
+
+
+Append this prompt and the actual implementation and validation results to `ai_prompts.md`.
+
+
+
+Do not stage, commit, or push anything.
+~~~~
+
+### Implementation decisions
+
+- The baseline Chrome run confirmed that `@starting-style` worked. Phase cards started at 80% opacity and a 4 px offset, and incoming messages started at 78% opacity and a 2 px offset. React immediately removed the old phase card. Chrome's reduced-motion emulation removed the translation as designed.
+- Added a keyed phase stage for the main experiment panel. The new panel mounts immediately. The old panel fades for 165 ms in an inert, inaccessible layer with no duplicate IDs. The new panel enters over 220 ms. The frame review showed text overlap on dense phases, so the departing layer now starts at no more than 65% opacity and the incoming voting and results panels start at 72%.
+- Ballot and final tally rows rise and settle over 190 ms with delays of 0, 36, and 78 ms. Nonzero final bars grow left to right with transform over 210 ms, using the same row timing and ending at the reported vote proportions. Ballots remain available during the sequence and the preliminary tally stays static.
+- New messages from other players enter over 200 ms, starting at 40% opacity and an 8 px offset. Own messages and restored history retain immediate display. Added pointer feedback, immediate keyboard selection, and a short checkmark entrance after a locally submitted ballot is acknowledged.
+- Timer urgency, progress, and connection status use brief color transitions. Recordings exposed a stale countdown sample and urgency color at phase changes. The frontend now samples the anchored clock before painting a new deadline and initializes each phase with the correct color. Server deadlines and the 200 ms sample interval are retained.
+- Reduced motion keeps short opacity and color feedback. Positional movement, the row stagger, and bar growth are removed in this mode. The motion uses CSS and browser APIs with the same treatment for all participant labels.
+
+### Actual validation and limitations
+
+- Windows `npm run typecheck` and the Linux Docker `npm run build` passed. `git diff --check` passed.
+- Recorded the running Chrome application at normal browser playback speed and reviewed painted frames for waiting to discussion, discussion to voting, a live message, and the final reveal. The browser reported the 0/36/78 ms ballot and results delays and actual nonzero bar scale changes. In the final browser run, the first voting frame showed 10 seconds in the warning color, the outgoing panel was inert, and all three options were available during its fade.
+- The all-human run completed both rounds through the same-origin WebSocket. The browser checked keyboard and pointer selection, the server-confirmed ballot, live and restored chat, reconnect controls, countdown thresholds, phase progression, the 0/2/1 final tally, and focus on return to entry. The 320 px touch-emulated view confirmed opacity-only entrances and immediate result bars with reduced motion. Mobile hardware and frame-rate benchmarking were outside this run.
+- The existing smoke driver passed both rounds in the one-human/two-simulated and two-human/one-simulated conditions. PostgreSQL confirmed a completed outcome and six submitted ballots for each of the three passing conditions.
+- The default localhost:8080 Compose stack was rebuilt and left running. A separate Chrome check confirmed it served the same production JS and CSS as the tested isolated browser stack.
