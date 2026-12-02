@@ -6,7 +6,7 @@ import secrets
 from dataclasses import dataclass, field
 from datetime import UTC, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .agents import Agent, AgentContext, SimulatedAgent
@@ -79,6 +79,21 @@ class Experiment:
                 )
             )
 
+    async def leave_completed(self, participant: Participant) -> bool:
+        async with self.database.session() as db:
+            phase = await db.scalar(
+                select(ExperimentRecord.phase).where(ExperimentRecord.id == participant.session_id)
+            )
+            if phase != "completed":
+                return False
+            await db.execute(
+                update(Participant)
+                .where(Participant.id == participant.id, Participant.credential_hash == participant.credential_hash)
+                .values(credential_hash=None)
+            )
+            await db.commit()
+            return True
+
     async def join(self) -> tuple[Participant, str]:
         token = secrets.token_urlsafe(32)
         async with self.allocation_lock:
@@ -91,7 +106,7 @@ class Experiment:
                             .where(
                                 Participant.session_id == existing.id,
                                 Participant.kind == "human",
-                                Participant.credential_hash.is_(None),
+                                Participant.joined_at.is_(None),
                             )
                             .order_by(Participant.label)
                             .limit(1)

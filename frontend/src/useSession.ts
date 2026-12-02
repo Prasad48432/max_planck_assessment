@@ -99,7 +99,15 @@ export function useSession(joined: boolean) {
     setAttempt((value) => value + 1)
   }
 
-  return { snapshot, connection, error, receipt, expiresAt, send, reconnect, dismiss: () => setError('') }
+  function reset() {
+    setSnapshot(null)
+    setConnection('connecting')
+    setError('')
+    setReceipt(0)
+    setExpiresAt(null)
+  }
+
+  return { snapshot, connection, error, receipt, expiresAt, send, reconnect, reset, dismiss: () => setError('') }
 }
 
 export function useCountdown(expiresAt: number | null) {

@@ -243,6 +243,63 @@ def test_full_experiment(tmp_path, humans):
         assert db.execute("SELECT COUNT(*) FROM participants WHERE length(credential_hash)=64").fetchone()[0] == humans
 
 
+def test_leave_completed_revokes_only_the_current_participant(tmp_path):
+    app, database = app_for(tmp_path, humans=2)
+    with TestClient(app) as client, ExitStack() as stack:
+        label, cookie = join(client)
+        other_label, other_cookie = join(client)
+        headers = {"origin": ORIGIN, "cookie": cookie}
+        assert client.post("/api/leave", headers=headers).status_code == 409
+        lead = stack.enter_context(connection(client, cookie))
+        snapshot(lead, "waiting", 0)
+        other = stack.enter_context(connection(client, other_cookie))
+        snapshot(lead, "discussion", 1)
+        assert client.post("/api/leave", headers=headers).status_code == 409
+        message(lead, 1, "Fairness and evidence matter.")
+        for round_number in (1, 2):
+            for socket in (lead, other):
+                snapshot(socket, "voting", round_number)
+                vote(socket, round_number, label)
+        completed = snapshot(lead, "completed", 2)
+
+        assert client.get("/api/participant", headers=headers).json() == {"you": label}
+        with connection(client, cookie) as resumed:
+            restored = snapshot(resumed, "completed", 2)
+            assert restored["result"] == completed["result"]
+            assert restored["messages"] == completed["messages"]
+        response = client.post("/api/leave", headers={**headers, "origin": "http://elsewhere.test"})
+        assert response.status_code == 403
+
+        left = client.post("/api/leave", headers=headers)
+        assert left.status_code == 204
+        assert left.content == b""
+        assert left.headers["cache-control"] == "no-store"
+        deletion = left.headers["set-cookie"].lower()
+        assert all(part in deletion for part in ("max-age=0", "path=/api", "httponly", "samesite=strict"))
+        assert client.get("/api/participant", headers=headers).status_code == 401
+        assert client.post("/api/leave", headers=headers).status_code == 401
+        with connection(client, cookie) as revoked, pytest.raises(WebSocketDisconnect) as error:
+            revoked.receive_json()
+        assert error.value.code == 4401
+        with connection(client, other_cookie) as resumed:
+            assert snapshot(resumed, "completed", 2)["you"] == other_label
+
+        _, fresh_cookie = join(client)
+        assert fresh_cookie != cookie
+        with connection(client, fresh_cookie) as fresh:
+            assert snapshot(fresh, "waiting", 0)["messages"] == []
+
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT COUNT(*) FROM experiment_sessions").fetchone()[0] == 2
+        result = db.execute("SELECT outcome FROM experiment_sessions WHERE phase = 'completed'").fetchone()
+        assert json.loads(result[0])["totals"] == completed["result"]["totals"]
+        assert db.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == len(completed["messages"])
+        assert db.execute("SELECT COUNT(*) FROM votes").fetchone()[0] == 6
+        assert db.execute(
+            "SELECT COUNT(*) FROM participants WHERE joined_at IS NOT NULL AND credential_hash IS NULL AND kind = 'human'"
+        ).fetchone()[0] == 1
+
+
 def test_vote_is_immutable_and_private_and_self_vote_can_be_disabled(tmp_path):
     app, database = app_for(tmp_path, allow_self_vote=False)
     with TestClient(app) as client, ExitStack() as stack:

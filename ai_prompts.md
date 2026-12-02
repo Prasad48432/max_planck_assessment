@@ -1000,3 +1000,147 @@ can you explain me in a breif how this whole project works what architecure what
 ### Work and validation
 
 Created prep.md with a short pitch, architecture diagram, session and database walkthrough, five-minute talk plan, demo commands, and practice questions. Used PowerShell, read-only Git inspection, Docker Compose, and Codex file editing tools. Cross-checked the guide against source files and the existing verification log. Compose configuration validated. Docker listed no running services for the default project and the health endpoint was unavailable during this documentation turn. The implementation test results in the guide are from the earlier recorded run.
+
+
+## Codex frontend refinement on 2026-12-02
+
+- **Tool** OpenAI Codex (`0.171.0-alpha.13.2`, as reported by the environment).
+- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort were unavailable and require manual confirmation.
+
+### Original prompt (verbatim)
+
+~~~~text
+\
+Refine the existing frontend into a premium, subtle dark-mode interface inspired by Linear, Raycast, and Vercel.\
+\
+This is a focused UI revamp, not an application rebuild.\
+\
+Use the installed skills under .agents/skills/:\
+\- impeccable\
+\- emil-design-eng\
+\- animate\
+\- find-animation-opportunities\
+\- review-animations\
+\- animation-performance\
+\
+Read their relevant instructions before applying them.\
+\
+Design direction:\
+\- Near-black and graphite backgrounds.\
+\- Subtle borders and layered surfaces.\
+\- Clean typography, preferably Geist.\
+\- Muted accent colors.\
+\- Refined spacing, alignment, and visual hierarchy.\
+\- Minimal, professional research-oriented aesthetic.\
+\- Consistent buttons, inputs, icons, and interaction states.\
+\- Responsive desktop and mobile layouts.\
+\
+Refine all existing screens: entry, waiting room, discussion, voting, and results.\
+\
+Apply Emil Kowalski's animation principles for subtle micro-interactions, button feedback, message arrivals, selection states, and smooth phase transitions. Respect reduced-motion preferences.\
+\
+Avoid excessive gradients, glassmorphism, glowing borders, unnecessary cards, oversized typography, and generic AI-generated design patterns.\
+\
+Keep the interface simple but pay exceptional attention to small visual details.\
+\
+Preserve all existing functionality, backend logic, WebSocket communication, timers, voting rules, and participant anonymity. Do not introduce unnecessary features or dependencies.\
+\
+Inspect the actual rendered application if possible, run the relevant frontend checks and production build, and fix any visual regressions.\
+\
+Keep this task small and proportionate to the four-hour assessment scope.\
+\
+Append this exact prompt, actual skills used, model information, and validation results to ai_prompts.md.\
+\
+Do not stage, commit, or push anything. Leave all changes for my manual review.\
+\
+Provide a concise summary of changes and test results when finished.\
+~~~~
+
+### Skills and tools used
+
+- `impeccable` guided the visual refinement and desktop and mobile inspection. `emil-design-eng` guided control feedback and form details. `find-animation-opportunities` guided selection of motion cues. `animate` guided their CSS implementation. `review-animations` and `animation-performance` guided the review of timing, animated properties, input modes, and reduced motion.
+- Used PowerShell, read-only Git commands, Codex file editing tools, the Impeccable launcher, web search and curl for the upstream font, npm and TypeScript, Docker Compose, Python 3.12 smoke tests, PostgreSQL and psql, and Playwright Core 1.65.2 with Microsoft Edge.
+
+### Implementation decisions
+
+- Unified all five screens with near-black and graphite surfaces, muted lavender, shared controls, and a self-hosted Geist variable font with its bundled SIL Open Font License. Kept the desktop sidebar and stacked it below the primary task on mobile. Used a two-row progress layout at narrow widths after inspecting the 320px render. [Geist upstream source](https://github.com/vercel/geist-font/tree/ef2597c)
+- Used short CSS opacity and transform transitions for panel entrances, incoming chat, pointer press feedback, and ballot selection. Timers, keyboard actions, and transcript history display immediately. Reduced motion keeps a brief phase fade and drops movement. The frontend keeps the same protocol and participant labels and adds no package dependencies.
+
+### Validation and limitations
+
+- The standalone TypeScript check and Linux Docker production build passed. Windows Application Control blocked the host build when it tried to load Rollup's native module.
+- Ran the full, served three-human flow in headless Edge at 1440px, 390px, and 320px. Checked all five screens, same-origin traffic, keyboard focus and radio selection, live and restored chat, 500-character wrapping, timer updates, ballot privacy, and shared results. Observed the phase transition with and without reduced motion. Inspected the entry screen at 768px and checked key text and control contrast pairs.
+- The existing WebSocket smoke script passed both rounds in all three participant conditions through the same-origin Nginx route. PostgreSQL queries confirmed 3 completed sessions, 18 votes, and 12 messages across the isolated runs.
+- Mobile verification used browser emulation. No physical-device frame profiling was performed.
+
+## Codex repeat-session guidance on 2026-12-02
+
+- **Tool** OpenAI Codex (`0.171.0-alpha.13.2`, as reported by the CLI), PowerShell, ripgrep, read-only Git, and Docker Compose status.
+- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort require manual confirmation.
+
+### Original prompt (verbatim)
+
+~~~~text
+so i am having this doubt so once the simulation is donw its shwoing session complete how to reset it so that i can start again
+~~~~
+
+The prompt included a screenshot of the completed experiment screen.
+
+### Decision and validation
+
+Checked the documented browser flow and the participant lookup, join endpoint, and room allocation in source. The participant cookie restores a completed run. A fresh browser context or removal of the local site's participant cookie allows a new join and preserves existing PostgreSQL records. Docker Compose status showed the current stack healthy on port 8080. This was an explanation only, so no reset or end-to-end rerun was performed.
+
+## Codex completed-session exit on 2026-12-02
+
+- **Tool** OpenAI Codex (0.171.0-alpha.13.2, as reported by the CLI), PowerShell, ripgrep, read-only Git, Codex file editing tools, the Impeccable launcher, npm, TypeScript, Docker Compose, Python 3.12, pytest, PostgreSQL and psql, Playwright Core 1.58.2 with Microsoft Edge, and curl.
+- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort require manual confirmation.
+- **Skills** Impeccable guided the in-context layout and responsive verification. Emil Design Engineering and Animate guided the existing pointer press feedback, keyboard focus, and reduced-motion behavior.
+
+### Original prompt (verbatim)
+
+~~~~text
+\
+Add a small "Start new experiment" button to the completed\
+experiment screen.\
+\
+When clicked:\
+\
+\- Clear or invalidate the current browser's participant session\
+&#x20; credential securely through the backend.\
+\- Disconnect the previous WebSocket connection.\
+\- Reset the frontend experiment state.\
+\- Return the user to the initial experiment entry screen.\
+\- Allow the user to join another experiment with a fresh identity.\
+\
+Preserve all previous experiment records, messages, votes,\
+and results in PostgreSQL.\
+\
+Do not reset or delete the database, restart Docker, or affect\
+other participants' sessions.\
+\
+Only allow this action after the current experiment has completed,\
+and validate that restriction on the backend.\
+\
+Match the existing dark UI design and use a subtle interaction\
+consistent with the installed design and animation skills.\
+\
+Test that refreshing restores an existing session, while explicitly\
+starting a new experiment allows a fresh session.\
+\
+Keep the implementation minimal. Append this prompt and actual\
+validation results to ai_prompts.md.\
+\
+Do not stage, commit, or push anything.\
+~~~~
+
+### Implementation decisions
+
+- The same-origin POST to /api/leave authenticates the participant cookie and checks the stored completed phase. It clears the caller's stored credential hash and expires the matching HttpOnly cookie. The original participant row and its join timestamp still record membership. Seat allocation uses that timestamp to identify unclaimed seats.
+- The secondary button uses the existing press transition and reduced-motion settings. The frontend shows pending and retry feedback, clears the session state, and uses the existing WebSocket effect cleanup. Focus moves to Join experiment. Joining remains an explicit action.
+
+### Validation and limitations
+
+- npm run typecheck and the Docker production build passed. pytest reported 27 passed in Python 3.12, with one Starlette TestClient deprecation warning. The regression test checked the waiting and active phase gates, cross-origin rejection, cookie expiry, revoked REST and WebSocket authentication, a preserved peer credential, and a fresh join.
+- Through the same-origin Nginx WebSocket, the smoke script passed the one-human and three-human conditions. An Edge run completed both rounds in the two-human condition. At 1440px and an emulated 320px, it verified active and completed refresh, the final result and player label, pending and error feedback, keyboard activation and returned focus, WebSocket closure, cookie removal and revocation, unaffected peer restoration, and a fresh join. Inspected both rendered result screens and checked reduced-motion styling.
+- PostgreSQL queries confirmed all three completed outcomes and six submitted votes per completed run. After leaving and rejoining in the two-human condition, the original session still held three participant rows, three messages, six submitted votes, and its result. Only the caller's credential was revoked. The fresh waiting session had its own participant rows and credential.
+- The test flows ran in isolated Compose projects. No restart or database reset was issued against the main app. A read-only check on port 8080 found the updated frontend bundle and backend route. Mobile rendering used browser emulation.

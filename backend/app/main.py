@@ -68,6 +68,21 @@ def create_app(config: Config | None = None, database_url: str | None = None) ->
         response.headers["Cache-Control"] = "no-store"
         return {"you": participant.label}
 
+    @app.post("/api/leave", status_code=204)
+    async def leave(request: Request, response: Response):
+        if not verify_origin(request):
+            raise HTTPException(403, "Leave from the experiment page.")
+        experiment: Experiment = request.app.state.experiment
+        participant = await experiment.identify(request.cookies.get(COOKIE))
+        if participant is None:
+            raise HTTPException(401, "The participant session has ended.", {"Cache-Control": "no-store"})
+        if not await experiment.leave_completed(participant):
+            raise HTTPException(409, "Wait until the experiment is complete.")
+        response.delete_cookie(
+            COOKIE, path="/api", httponly=True, samesite="strict", secure=request.url.scheme == "https",
+        )
+        response.headers["Cache-Control"] = "no-store"
+
     app.add_api_websocket_route("/api/events", events)
     return app
 
