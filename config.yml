@@ -1,0 +1,16 @@
+experiment:
+  rounds: 2
+  discussion_duration_seconds: 60
+  voting_duration_seconds: 30
+  reveal_intermediate_results: false
+  allow_self_vote: true
+
+participants:
+  - type: human
+  - type: ai
+  - type: ai
+
+agents:
+  provider: simulated
+  response_delay_min_seconds: 4
+  response_delay_max_seconds: 12
