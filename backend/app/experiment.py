@@ -9,7 +9,7 @@ from datetime import UTC, timedelta
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .agents import Agent, AgentContext, SimulatedAgent
+from .agents import Agent, AgentContext, SimulatedAgent, perspective_for
 from .config import Config
 from .database import Database, iso_time, utc_now
 from .election import elect
@@ -251,9 +251,9 @@ class Experiment:
         self.cancel_tasks(room)
         if record.deadline is not None:
             self.spawn(room, self.run_deadline(room, record.phase, record.round_number, record.deadline))
-            for slot in slots or []:
-                if slot.kind == "ai":
-                    self.spawn(room, self.run_agent(room, slot.label, record.phase, record.round_number))
+            agents = [slot.label for slot in slots or [] if slot.kind == "ai"]
+            for label, delay in self.agent_delays(agents, record.phase):
+                self.spawn(room, self.run_agent(room, label, record.phase, record.round_number, delay))
         else:
             self.rooms.pop(room.id, None)
             if self.lobby_id == room.id:
@@ -288,11 +288,21 @@ class Experiment:
                 logger.error("An experiment deadline could not be processed. Retrying.")
                 await asyncio.sleep(0.5)
 
-    async def run_agent(self, room, label, phase, round_number) -> None:
+    def agent_delays(self, labels: list[Label], phase: str) -> list[tuple[Label, float]]:
         settings = self.config.agents
-        await asyncio.sleep(random.uniform(
-            settings.response_delay_min_seconds, settings.response_delay_max_seconds,
-        ))
+        earliest = settings.response_delay_min_seconds
+        latest = settings.response_delay_max_seconds
+        if phase != "discussion" or len(labels) != 2:
+            return [(label, random.uniform(earliest, latest)) for label in labels]
+        first, second = random.sample(labels, 2)
+        window = (latest - earliest) * 0.4
+        return [
+            (first, random.uniform(earliest, earliest + window)),
+            (second, random.uniform(latest - window, latest)),
+        ]
+
+    async def run_agent(self, room, label, phase, round_number, delay: float) -> None:
+        await asyncio.sleep(delay)
         try:
             async with room.lock, self.database.session() as db:
                 record = await db.get(ExperimentRecord, room.id)
@@ -303,10 +313,13 @@ class Experiment:
                 context = AgentContext(
                     label, round_number, tuple(await self.history(db, room.id)),
                     tuple(choice for choice in LABELS if self.allowed_vote(label, choice)),
+                    perspective_for(room.id, label),
                 )
                 if phase == "discussion":
-                    text = chat_text.validate_python(self.agent.discuss(context), strict=True)
-                    await self.add_message(db, room, record, label, round_number, text, utc_now())
+                    text = self.agent.discuss(context)
+                    if text is not None:
+                        text = chat_text.validate_python(text, strict=True)
+                        await self.add_message(db, room, record, label, round_number, text, utc_now())
                 else:
                     choice = self.agent.vote(context)
                     await self.add_vote(db, room, record, label, round_number, choice, utc_now())

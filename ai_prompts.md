@@ -1144,3 +1144,97 @@ Do not stage, commit, or push anything.\
 - Through the same-origin Nginx WebSocket, the smoke script passed the one-human and three-human conditions. An Edge run completed both rounds in the two-human condition. At 1440px and an emulated 320px, it verified active and completed refresh, the final result and player label, pending and error feedback, keyboard activation and returned focus, WebSocket closure, cookie removal and revocation, unaffected peer restoration, and a fresh join. Inspected both rendered result screens and checked reduced-motion styling.
 - PostgreSQL queries confirmed all three completed outcomes and six submitted votes per completed run. After leaving and rejoining in the two-human condition, the original session still held three participant rows, three messages, six submitted votes, and its result. Only the caller's credential was revoked. The fresh waiting session had its own participant rows and credential.
 - The test flows ran in isolated Compose projects. No restart or database reset was issued against the main app. A read-only check on port 8080 found the updated frontend bundle and backend route. Mobile rendering used browser emulation.
+
+## Codex simulated-participant review on 2026-12-02
+
+- **Tool** OpenAI Codex (0.171.0-alpha.13.2, as reported by the CLI), PowerShell, ripgrep, read-only Git, Codex file editing tools, Docker Compose, Python 3.12 and pytest, PostgreSQL and psql, npm, and TypeScript.
+- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort require manual confirmation. The application's participants use the offline scripted provider and make no model calls.
+
+### Original prompt (verbatim)
+
+~~~~text
+\
+Review and improve the existing decision-making experiment, focusing specifically on AI participant behavior and conversation quality.\
+\
+First, read the original technical assessment and inspect the current agent implementation.\
+\
+Explain to me briefly:\
+\- How the complete decision-making experiment works.\
+\- How AI messages are currently generated.\
+\- How agents interpret previous messages and human responses.\
+\- How agents decide whom to vote for in each round.\
+\- What changes between the first and second rounds.\
+\
+I noticed a significant issue during manual testing: in Round 2, both AI participants generated almost identical messages, simply changing the player name. Their responses feel repetitive, scripted, and unnatural, which makes it relatively easy to identify them as simulated participants.\
+\
+Critically evaluate whether the current implementation meets the original assessment requirements and whether its conversation quality is convincing enough for a Human-AI interaction research platform.\
+\
+Improve the agent behavior so that:\
+\
+\- Each agent responds meaningfully to the conversation history.\
+\- Agents avoid duplicate and semantically repetitive messages.\
+\- Agents have distinct but subtle decision-making perspectives.\
+\- Agents express opinions, provide reasoning, ask relevant questions, and respond to nominations.\
+\- Agents occasionally volunteer themselves or nominate another participant when contextually appropriate.\
+\- Responses remain concise, natural, and relevant to the experiment.\
+\- Round 2 builds upon Round 1 rather than repeating the same discussion.\
+\- Voting decisions reflect the discussion and expressed preferences.\
+\- Response timing feels natural without becoming predictable.\
+\- All participants remain anonymous and receive equal visual treatment.\
+\
+Evaluate whether the existing rule-based implementation can achieve sufficient quality or whether an optional LLM-backed provider would be a meaningful improvement.\
+\
+If an LLM integration is justified and feasible within the remaining assessment time, preserve the offline simulated provider so that interviewers can still run the complete application without API keys or external services.\
+\
+Keep the implementation lightweight and proportionate to the four-hour assessment scope. Do not overengineer the solution or unnecessarily modify the existing architecture, UI, database, or experiment rules.\
+\
+Test the improved agents using realistic conversations across both rounds and both mixed human-AI configurations. Specifically verify that agents do not repeatedly generate identical responses and that their votes remain valid and contextually reasonable.\
+\
+After implementation, explain:\
+1\. What was wrong with the previous implementation.\
+2\. How the improved message-generation logic works.\
+3\. How the improved voting logic works.\
+4\. Example conversations demonstrating the improvements.\
+5\. How these changes strengthen my technical assessment submission.\
+6\. Remaining limitations and relevant trade-offs.\
+7\. Actual test and validation results.\
+\
+Update the README and prep.md where necessary so I can confidently explain the implementation during my interview.\
+\
+Append this exact prompt and the actual implementation decisions and validation results to ai_prompts.md.\
+\
+Do not stage, commit, or push anything. Leave all changes for my manual review.\
+~~~~
+
+The prompt included two screenshots showing repeated first-round phrasing and two near-identical second-round replies.
+
+### Implementation decisions
+
+- Read the original assessment, then traced the old keyword follow-ups, current-round contribution scores, broad endorsement matching, and independent agent delays. The assessment leaves agent behavior to the implementer. The reported repetition weakens the blind condition in practice.
+- Kept a single offline provider with three distinct room-assigned perspectives. It reads public history, recognizes explicit nominations and withdrawals, chooses among context-specific moves, and screens candidates against earlier messages after removing label tokens. In the final round it applies earlier criteria to a candidate or a concrete decision test. Two discussion turns draw from separate randomized windows within existing YAML bounds.
+- Voting uses eligible labels, distinct topical contributions, the latest explicit public preference of each speaker, and additional weight for current-round signals. A real PostgreSQL run exposed a problem where a withdrawal hid the proposal in the rest of the same turn. The parser now separates endorsements and attributed reasons from the speaker's own contribution. Python regression coverage checks both arrival orders.
+- Kept the shared participant UI and public payload shape. The provider interface and offline startup support the assessment's local demo. A future model could handle more conversational variation. Introducing one for the submission would add external transcript handling and generation latency, fallback, and model-versioning decisions.
+- Updated README.md and created prep.md because it was absent in this checkout. The assessment source was read-only.
+
+### Validation and limitations
+
+- Python 3.12 and pytest reported 42 passed with one existing Starlette TestClient deprecation warning. Coverage includes the reported repeated-question shape, all six ordered pairs of perspectives, a final round with only earlier context, direct nominations and volunteers, preference withdrawals, agreement between public endorsements and votes, a new proposal in the same turn as a withdrawal, and self-vote eligibility. Compose configuration, the Docker image build, npm run typecheck, and git diff --check passed.
+- The final build passed both rounds through the same-origin Nginx WebSocket in two one-human/two-agent trials, two two-human/one-agent trials, and one all-human trial. Agent replies were distinct within each mixed transcript after masking player labels. In the two-agent trials, stored times showed a 0.469–0.667 second gap with the short test configuration. This checks spacing, while perceived timing remains unmeasured.
+- PostgreSQL confirmed five completed outcomes, 26 messages, and 30 submitted ballots for the final-build trials. Operator queries confirmed all 12 agent ballots selected the scripted round-specific preference. The favored label shifted between rounds in each mixed run. The two-agent runs reused some wording across separate rooms with the same input and perspective assignment.
+- The provider still uses English rules and authored wording. The overlap check catches close lexical repetition. Indirect meaning, semantic paraphrases, and detection by blinded human participants were outside the validation.
+
+## Codex consolidated interview guide on 2026-12-02
+
+- **Tool** OpenAI Codex (0.171.0-alpha.13.2, as reported by the CLI), PowerShell, ripgrep, read-only Git, Codex file editing tools, the Python launcher for Markdown and example checks, and Docker Compose configuration rendering.
+- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort require manual confirmation.
+
+### Original prompt (verbatim)
+
+~~~~text
+now can you create a prep.md file which breifs everything about the app how this works from a-z what should i walkthrough in the interview architecture of app and what all points to focus on which may impress interviewer i mean a single source of information for me is needed
+~~~~
+
+### Decisions and validation
+
+- Expanded the existing prep.md into a standalone interview guide. Used the assessment's five-minute format and the checkout's two-human/one-agent configuration for the main demo. Included an isolated short-phase rehearsal, a solo fallback, an architecture diagram, the session and ballot flow, storage and privacy boundaries, agent behavior, a real smoke-test example, and interview questions.
+- Cross-checked the guide against the assessment, implementation, current YAML, and existing validation log. Verified Markdown fences and 19 local file links. Docker Compose accepted the documented mounts and port for all three participant configurations. The Docker daemon was unreachable during this documentation turn, so the guide attributes its PostgreSQL, WebSocket, and application test results to the earlier agent-review run.

@@ -44,8 +44,8 @@ For a short demo, set `discussion_duration_seconds: 12`, `voting_duration_second
 
 1. Open a separate browser profile or browser context per human slot. Tabs in the same profile share a participant cookie. Use fresh profiles or clear site data between trials.
 2. Select **Join experiment** in each profile. Observe the waiting room in the multi-human conditions. The first discussion starts when every human seat in the group has a live connection.
-3. Send a message about evidence or fairness, then refresh a participant's tab to verify that their label, discussion history, and remaining time return. In a simulated condition, look for a short response that follows the topic of the discussion.
-4. Vote after each discussion. Compare the final tally across players. Withhold a vote in the three-human condition to demonstrate abstentions.
+3. Offer a concrete plan, such as giving quieter people a chance to raise an objection. In a mixed group, try nominating a player and giving a reason. Refresh a participant's tab to verify that their label, discussion history, and remaining time return.
+4. Vote after each discussion. In Round 2, add a new constraint or explain why you changed your preference. Compare the final tally across players. Withhold a vote in the three-human condition to demonstrate abstentions.
 
 ## Experiment rules
 
@@ -71,13 +71,15 @@ Anonymity applies to the application protocol. Participants may infer roles from
 
 ### Simulated participants
 
-The default provider is a context-aware, rule-based simulation. A server-side agent reads the discussion and can ask about a recent criterion or nomination. It contributes at most one message and one ballot per round after a bounded randomized delay. Its voting heuristic weighs contributions about decision-making and explicit endorsements, then chooses among the highest-scoring eligible labels. It uses the same server phase and persistence rules as human actions. The provider interface keeps response generation separate from orchestration.
+The offline provider reads the public transcript at the time of each turn. The server assigns each simulated participant a different perspective within the room, such as checking evidence, hearing objections, or making a practical decision. It uses this perspective to answer a relevant question, react to a nomination, offer a plan, or ask a follow-up. Round 2 carries earlier criteria forward into a final choice or a concrete test. The provider checks proposed wording against both rounds, ignoring player names, and can skip a turn if every candidate repeats earlier material.
+
+Each agent contributes at most one message and one ballot per round. Two agents draw from separate randomized discussion windows within the configured bounds. Ballots weigh relevant contributions and the latest explicit public preference of each speaker. Final-round signals carry more weight. A speaker's withdrawn preference is removed, and the server applies the same eligibility and persistence rules to each ballot.
 
 ### Prototype limits
 
 The service uses one worker. PostgreSQL retains research records and completed results. Live sockets, timers, and agent turns are process-local. A restart marks unfinished sessions interrupted, and participants can join a new session. Waiting seats stay reserved until restart, so an abandoned seat can leave its group waiting. Credentials expire in the browser after 24 hours.
 
-The offline simulation has limited language understanding. An optional LLM provider was left out. For a longer study, useful next steps would be an operator-controlled waiting-seat reset, schema migrations, and a recovery policy for interrupted sessions.
+The offline simulation uses a small English vocabulary, authored replies, and a lexical repetition check. It can miss indirect references, sarcasm, or paraphrases. The blind condition uses neutral visuals and protocol payloads. Participants may still infer roles from the conversation or timing, and this prototype has no measured blinded-detection rate. An optional LLM provider could broaden dialogue in a future study and would require decisions about transcript handling, latency, fallback, and model versioning.
 
 ## Tests
 
@@ -107,4 +109,4 @@ docker compose config --quiet
 python backend/tests/smoke.py --humans 1
 ```
 
-See the [AI usage log](ai_prompts.md) for observed validation results and the [five-minute interview deck](docs/interview-demo.pptx) for the development walkthrough.
+The mixed-condition smoke runs use different prompts in each round and check that agent replies are distinct after removing player labels. See the [AI usage log](ai_prompts.md) for observed validation results and the [interview prep guide](prep.md) for the walkthrough.

@@ -7,7 +7,7 @@ experiment:
 
 participants:
   - type: human
-  - type: ai
+  - type: human
   - type: ai
 
 agents:

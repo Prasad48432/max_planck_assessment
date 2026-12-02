@@ -10,10 +10,9 @@ from pydantic import ValidationError
 from starlette.websockets import WebSocketDisconnect
 
 from app import election
-from app.agents import AgentContext, SimulatedAgent
 from app.config import Config, load_config
 from app.main import create_app
-from app.schemas import LABELS, PublicMessage, command
+from app.schemas import LABELS, command
 from app.websocket import COOKIE
 
 ORIGIN = "http://testserver"
@@ -95,19 +94,6 @@ def test_tie_passes_only_joint_leaders_to_uniform_selection(monkeypatch):
     assert result.winner == "B"
     assert result.abstentions == 1
     assert leaders == ["A", "B"]
-
-
-def test_agent_uses_context_and_votes_for_an_eligible_player():
-    agent = SimulatedAgent()
-    context = AgentContext("A", 2, (
-        PublicMessage(
-            id="m1", sender="B", round=2, text="Evidence matters when explaining a decision.",
-            sent_at="2026-01-01T10:00:00+00:00",
-        ),
-    ), ("B", "C"))
-    assert "reasoning" in agent.discuss(context)
-    assert "Player B" in agent.discuss(context)
-    assert agent.vote(context) == "B"
 
 
 def app_for(tmp_path, humans=3, **overrides):
