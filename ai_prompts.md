@@ -1,13 +1,34 @@
 # AI-assisted development log
 
-## Codex implementation on 2026-12-02
+The developer supplied the assessment and directed the work. OpenAI Codex implemented, modified, and tested the application in stages, leaving changes local for review. OpenAI ChatGPT supported the earlier requirements analysis and preparation of the initial Codex prompt. The application’s simulated participants use offline rules and authored replies.
 
-- **Tool** OpenAI Codex (`0.171.0-alpha.13.2`, as reported by the environment).
-- **Model** The environment identified the GPT-6 family. The exact selected model identifier requires manual confirmation.
-- **Reasoning effort** Requires manual confirmation.
-- **Purpose** Implement and locally verify the three-participant experiment assessment, document the choices, and prepare the interview walkthrough.
+- **Coding agent** OpenAI Codex
+- **Codex version** `0.171.0-alpha.13.2`
+- **Model** `gpt-6.2-sol`
+- **Reasoning effort** High
 
-### Original prompt (verbatim)
+Local session metadata verifies the initial implementation and the recorded Codex follow-ups. The phases below follow the original prompt timestamps on 2 December 2026 in Europe/Berlin time. Elapsed assessment effort was not independently verified.
+
+## Core implementation
+
+Codex built a server-authoritative FastAPI experiment with one worker and per-room locks. Nginx keeps REST and WebSocket traffic same-origin. A session cookie authenticates each human participant, and public updates omit participant types and other players’ ballots. The server persists accepted actions in PostgreSQL before publishing updates.
+
+The initial design used an offline one-human, two-agent condition, a preliminary first vote, final-round plurality, a random draw among tied leaders, and an explicit all-abstention outcome. SQLite backed automated tests. Browser and PostgreSQL smoke tests ran in isolated Compose projects.
+
+### Initial validation
+
+- Python 3.12 and pytest ran in a disposable Docker container. All 26 tests passed. Starlette issued one deprecation warning about the optional HTTPX test client dependency.
+- The standalone TypeScript check passed. The Linux Docker production build passed. Windows Application Control blocked the Rollup native module during the host production build attempt.
+- Docker Compose configuration validation and both image builds passed. All three default services reached healthy status and the host health endpoint returned `{"status":"ok"}`.
+- PostgreSQL and same-origin WebSocket smoke tests completed both rounds in all three conditions. A query against the final smoke run found 3 completed sessions, 18 submitted ballots, and 12 persisted messages.
+- Headless Microsoft Edge passed the three-human flow at desktop and 390px mobile widths. The run covered the waiting room, cross-client chat, literal rendering of markup, refresh, vote privacy, and the shared result.
+- The initial dependency audits flagged Vite, esbuild, and several Python packages. After the pin updates, npm audit reported zero advisories and pip-audit reported no known advisories for the backend runtime requirements.
+- The five-slide deck reopened with speaker notes, and all five slides rendered in PowerPoint.
+- The application uses one worker with process-local connections and timers. A restart interrupts unfinished sessions, while completed records persist. The only agent provider is the offline rule-based simulation. Behavioral differences may reveal participant roles.
+- The total assessment effort requires developer confirmation.
+
+<details>
+<summary>Original implementation prompt · 10:48</summary>
 
 ~~~~text
 
@@ -955,59 +976,57 @@ the application.
 
 ~~~~
 
-### Implementation decisions
+</details>
 
-- Keep membership, timers, messages, ballots, and outcomes server-owned. Use one worker with a lock per room and persist accepted actions before emitting state.
-- Use same-origin Nginx routing and an HttpOnly credential for anonymous sessions. Keep private ballots and role assignments out of shared updates.
-- Default to one human and two rule-based agents. Use recent discussion criteria and nominations to select responses and ballots offline.
-- Use a preliminary first vote, a final-round plurality election, a uniform draw among tied leaders, and an explicit all-abstention outcome.
-- Use PostgreSQL for deployed records and temporary SQLite databases for FastAPI tests. Run browser and PostgreSQL smoke tests in a separate Compose project with shorter timers.
-
-### Validation and limitations
-
-- Python 3.12 and pytest ran in a disposable Docker container. All 26 tests passed. Starlette issued one deprecation warning about the optional HTTPX test client dependency.
-- The standalone TypeScript check passed. The Linux Docker production build passed. Windows Application Control blocked the Rollup native module during the host production build attempt.
-- Docker Compose configuration validation and both image builds passed. All three default services reached healthy status and the host health endpoint returned `{"status":"ok"}`.
-- PostgreSQL and same-origin WebSocket smoke tests completed both rounds in all three conditions. A query against the final smoke run found 3 completed sessions, 18 submitted ballots, and 12 persisted messages.
-- Headless Microsoft Edge passed the three-human flow at desktop and 390px mobile widths. The run covered the waiting room, cross-client chat, literal rendering of markup, refresh, vote privacy, and the shared result.
-- The initial dependency audits flagged Vite, esbuild, and several Python packages. After the pin updates, npm audit reported zero advisories and pip-audit reported no known advisories for the backend runtime requirements.
-- The five-slide deck reopened with speaker notes, and all five slides rendered in PowerPoint.
-- The application uses one worker with process-local connections and timers. A restart interrupts unfinished sessions, while completed records persist. The only agent provider is the offline rule-based simulation. Behavioral differences may reveal participant roles.
-- The total assessment effort and the exact selected model and reasoning effort require developer confirmation.
-
-### Tools exercised
+<details>
+<summary>Tools used for the initial implementation</summary>
 
 PowerShell and Git for workspace inspection, Codex file editing tools, Docker Desktop and Docker Compose for builds and execution, Python 3.12 and pytest for server tests, PostgreSQL and psql for checking stored results, npm and the TypeScript compiler for frontend dependencies and validation, pip-audit and npm audit for dependency checks, Playwright Core with Microsoft Edge for browser verification, and python-pptx for the interview deck. No external model provider is used by the application.
 
-## Earlier ChatGPT requirements-analysis and planning prompts
+</details>
 
-Developer entry pending. Append the original prompts and the exact model and tool identifiers from those conversations.
+## Interview walkthrough and frontend refinement
 
+Codex drafted a local walkthrough and refined the five experiment screens with a shared dark palette, a self-hosted Geist font, responsive layouts, and short transitions with reduced-motion support. The participant protocol and labels stayed the same.
 
-## Codex interview preparation on 2026-12-02
+<details>
+<summary>Development decisions, tools, and validation · 12:03–13:31</summary>
 
-- **Tool** OpenAI Codex (version 0.171.0-alpha.13.2, as reported by the environment).
-- **Model** The exact selected model identifier requires manual confirmation.
-- **Reasoning effort** Requires manual confirmation.
-- **Purpose** Create a project and interview walkthrough grounded in the local implementation.
+#### Initial interview walkthrough
 
-### Original prompt (verbatim)
+Created prep.md with a short pitch, architecture diagram, session and database walkthrough, five-minute talk plan, demo commands, and practice questions. Used PowerShell, read-only Git inspection, Docker Compose, and Codex file editing tools. Cross-checked the guide against source files and the existing verification log. Compose configuration validated. Docker listed no running services for the default project and the health endpoint was unavailable during this documentation turn. The implementation test results in the guide are from the earlier recorded run.
+
+#### Frontend refinement
+
+##### Skills and tools used
+
+- `impeccable` guided the visual refinement and desktop and mobile inspection. `emil-design-eng` guided control feedback and form details. `find-animation-opportunities` guided selection of motion cues. `animate` guided their CSS implementation. `review-animations` and `animation-performance` guided the review of timing, animated properties, input modes, and reduced motion.
+- Used PowerShell, read-only Git commands, Codex file editing tools, the Impeccable launcher, web search and curl for the upstream font, npm and TypeScript, Docker Compose, Python 3.12 smoke tests, PostgreSQL and psql, and Playwright Core 1.65.2 with Microsoft Edge.
+
+##### Implementation decisions
+
+- Unified all five screens with near-black and graphite surfaces, muted lavender, shared controls, and a self-hosted Geist variable font with its bundled SIL Open Font License. Kept the desktop sidebar and stacked it below the primary task on mobile. Used a two-row progress layout at narrow widths after inspecting the 320px render. [Geist upstream source](https://github.com/vercel/geist-font/tree/ef2597c)
+- Used short CSS opacity and transform transitions for panel entrances, incoming chat, pointer press feedback, and ballot selection. Timers, keyboard actions, and transcript history display immediately. Reduced motion keeps a brief phase fade and drops movement. The frontend keeps the same protocol and participant labels and adds no package dependencies.
+
+##### Validation and limitations
+
+- The standalone TypeScript check and Linux Docker production build passed. Windows Application Control blocked the host build when it tried to load Rollup's native module.
+- Ran the full, served three-human flow in headless Edge at 1440px, 390px, and 320px. Checked all five screens, same-origin traffic, keyboard focus and radio selection, live and restored chat, 500-character wrapping, timer updates, ballot privacy, and shared results. Observed the phase transition with and without reduced motion. Inspected the entry screen at 768px and checked key text and control contrast pairs.
+- The existing WebSocket smoke script passed both rounds in all three participant conditions through the same-origin Nginx route. PostgreSQL queries confirmed 3 completed sessions, 18 votes, and 12 messages across the isolated runs.
+- Mobile verification used browser emulation. No physical-device frame profiling was performed.
+
+</details>
+
+<details>
+<summary>Original walkthrough and frontend prompts</summary>
+
+#### Interview walkthrough · 12:03
 
 ~~~~text
 can you explain me in a breif how this whole project works what architecure what to say in interview walkthrough create a prep.md file and add evrything into it how everything in this works a-z guide
 ~~~~
 
-### Work and validation
-
-Created prep.md with a short pitch, architecture diagram, session and database walkthrough, five-minute talk plan, demo commands, and practice questions. Used PowerShell, read-only Git inspection, Docker Compose, and Codex file editing tools. Cross-checked the guide against source files and the existing verification log. Compose configuration validated. Docker listed no running services for the default project and the health endpoint was unavailable during this documentation turn. The implementation test results in the guide are from the earlier recorded run.
-
-
-## Codex frontend refinement on 2026-12-02
-
-- **Tool** OpenAI Codex (`0.171.0-alpha.13.2`, as reported by the environment).
-- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort were unavailable and require manual confirmation.
-
-### Original prompt (verbatim)
+#### Frontend refinement · 13:31
 
 ~~~~text
 \
@@ -1056,47 +1075,71 @@ Do not stage, commit, or push anything. Leave all changes for my manual review.\
 Provide a concise summary of changes and test results when finished.\
 ~~~~
 
-### Skills and tools used
+</details>
 
-- `impeccable` guided the visual refinement and desktop and mobile inspection. `emil-design-eng` guided control feedback and form details. `find-animation-opportunities` guided selection of motion cues. `animate` guided their CSS implementation. `review-animations` and `animation-performance` guided the review of timing, animated properties, input modes, and reduced motion.
-- Used PowerShell, read-only Git commands, Codex file editing tools, the Impeccable launcher, web search and curl for the upstream font, npm and TypeScript, Docker Compose, Python 3.12 smoke tests, PostgreSQL and psql, and Playwright Core 1.65.2 with Microsoft Edge.
+## Completed-session reentry and simulated participants
 
-### Implementation decisions
+The first reentry request established how the browser cookie resumes a completed run. The follow-up added **Start new experiment**, which revokes the caller’s completed-session credential and preserves prior research records. Codex then refined the offline agent dialogue and ballot heuristics after repeated dialogue was observed.
 
-- Unified all five screens with near-black and graphite surfaces, muted lavender, shared controls, and a self-hosted Geist variable font with its bundled SIL Open Font License. Kept the desktop sidebar and stacked it below the primary task on mobile. Used a two-row progress layout at narrow widths after inspecting the 320px render. [Geist upstream source](https://github.com/vercel/geist-font/tree/ef2597c)
-- Used short CSS opacity and transform transitions for panel entrances, incoming chat, pointer press feedback, and ballot selection. Timers, keyboard actions, and transcript history display immediately. Reduced motion keeps a brief phase fade and drops movement. The frontend keeps the same protocol and participant labels and adds no package dependencies.
+<details>
+<summary>Completed-session reentry decisions and validation · 13:47–13:50</summary>
 
-### Validation and limitations
+#### Existing session behavior
 
-- The standalone TypeScript check and Linux Docker production build passed. Windows Application Control blocked the host build when it tried to load Rollup's native module.
-- Ran the full, served three-human flow in headless Edge at 1440px, 390px, and 320px. Checked all five screens, same-origin traffic, keyboard focus and radio selection, live and restored chat, 500-character wrapping, timer updates, ballot privacy, and shared results. Observed the phase transition with and without reduced motion. Inspected the entry screen at 768px and checked key text and control contrast pairs.
-- The existing WebSocket smoke script passed both rounds in all three participant conditions through the same-origin Nginx route. PostgreSQL queries confirmed 3 completed sessions, 18 votes, and 12 messages across the isolated runs.
-- Mobile verification used browser emulation. No physical-device frame profiling was performed.
+The prompt included a screenshot of the completed experiment screen.
 
-## Codex repeat-session guidance on 2026-12-02
+Checked the documented browser flow and the participant lookup, join endpoint, and room allocation in source. The participant cookie restores a completed run. A fresh browser context or removal of the local site's participant cookie allows a new join and preserves existing PostgreSQL records. Docker Compose status showed the current stack healthy on port 8080. This was an explanation only, so no reset or end-to-end rerun was performed.
 
-- **Tool** OpenAI Codex (`0.171.0-alpha.13.2`, as reported by the CLI), PowerShell, ripgrep, read-only Git, and Docker Compose status.
-- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort require manual confirmation.
+#### Completed-session exit
 
-### Original prompt (verbatim)
+##### Implementation decisions
+
+- The same-origin POST to /api/leave authenticates the participant cookie and checks the stored completed phase. It clears the caller's stored credential hash and expires the matching HttpOnly cookie. The original participant row and its join timestamp still record membership. Seat allocation uses that timestamp to identify unclaimed seats.
+- The secondary button uses the existing press transition and reduced-motion settings. The frontend shows pending and retry feedback, clears the session state, and uses the existing WebSocket effect cleanup. Focus moves to Join experiment. Joining remains an explicit action.
+
+##### Validation and limitations
+
+- npm run typecheck and the Docker production build passed. pytest reported 27 passed in Python 3.12, with one Starlette TestClient deprecation warning. The regression test checked the waiting and active phase gates, cross-origin rejection, cookie expiry, revoked REST and WebSocket authentication, a preserved peer credential, and a fresh join.
+- Through the same-origin Nginx WebSocket, the smoke script passed the one-human and three-human conditions. An Edge run completed both rounds in the two-human condition. At 1440px and an emulated 320px, it verified active and completed refresh, the final result and player label, pending and error feedback, keyboard activation and returned focus, WebSocket closure, cookie removal and revocation, unaffected peer restoration, and a fresh join. Inspected both rendered result screens and checked reduced-motion styling.
+- PostgreSQL queries confirmed all three completed outcomes and six submitted votes per completed run. After leaving and rejoining in the two-human condition, the original session still held three participant rows, three messages, six submitted votes, and its result. Only the caller's credential was revoked. The fresh waiting session had its own participant rows and credential.
+- The test flows ran in isolated Compose projects. No restart or database reset was issued against the main app. A read-only check on port 8080 found the updated frontend bundle and backend route. Mobile rendering used browser emulation.
+
+Impeccable guided layout and responsive verification. Emil Design Engineering and Animate guided pointer feedback, focus, and reduced motion. The recorded checks used PowerShell, ripgrep, Git, Docker Compose, Python 3.12 and pytest, PostgreSQL and psql, npm and TypeScript, curl, and Playwright Core 1.58.2 with Edge.
+
+</details>
+
+<details>
+<summary>Simulated participant decisions and validation · 14:42</summary>
+
+The prompt included two screenshots showing repeated first-round phrasing and two near-identical second-round replies.
+
+#### Implementation decisions
+
+- Read the original assessment, then traced the old keyword follow-ups, current-round contribution scores, broad endorsement matching, and independent agent delays. The assessment leaves agent behavior to the implementer. The reported repetition weakens the blind condition in practice.
+- Kept a single offline provider with three distinct room-assigned perspectives. It reads public history, recognizes explicit nominations and withdrawals, chooses among context-specific moves, and screens candidates against earlier messages after removing label tokens. In the final round it applies earlier criteria to a candidate or a concrete decision test. Two discussion turns draw from separate randomized windows within existing YAML bounds.
+- Voting uses eligible labels, distinct topical contributions, the latest explicit public preference of each speaker, and additional weight for current-round signals. A real PostgreSQL run exposed a problem where a withdrawal hid the proposal in the rest of the same turn. The parser now separates endorsements and attributed reasons from the speaker's own contribution. Python regression coverage checks both arrival orders.
+- Kept the shared participant UI and public payload shape. The provider interface and offline startup support the assessment's local demo. A future model could handle more conversational variation. Introducing one for the submission would add external transcript handling and generation latency, fallback, and model-versioning decisions.
+- Updated README.md and created prep.md because it was absent in this checkout. The assessment source was read-only.
+
+#### Validation and limitations
+
+- Python 3.12 and pytest reported 42 passed with one existing Starlette TestClient deprecation warning. Coverage includes the reported repeated-question shape, all six ordered pairs of perspectives, a final round with only earlier context, direct nominations and volunteers, preference withdrawals, agreement between public endorsements and votes, a new proposal in the same turn as a withdrawal, and self-vote eligibility. Compose configuration, the Docker image build, npm run typecheck, and git diff --check passed.
+- The final build passed both rounds through the same-origin Nginx WebSocket in two one-human/two-agent trials, two two-human/one-agent trials, and one all-human trial. Agent replies were distinct within each mixed transcript after masking player labels. In the two-agent trials, stored times showed a 0.469–0.667 second gap with the short test configuration. This checks spacing, while perceived timing remains unmeasured.
+- PostgreSQL confirmed five completed outcomes, 26 messages, and 30 submitted ballots for the final-build trials. Operator queries confirmed all 12 agent ballots selected the scripted round-specific preference. The favored label shifted between rounds in each mixed run. The two-agent runs reused some wording across separate rooms with the same input and perspective assignment.
+- The provider still uses English rules and authored wording. The overlap check catches close lexical repetition. Indirect meaning, semantic paraphrases, and detection by blinded human participants were outside the validation.
+
+</details>
+
+<details>
+<summary>Original session and agent refinement prompts</summary>
+
+#### Repeat-session guidance · 13:47
 
 ~~~~text
 so i am having this doubt so once the simulation is donw its shwoing session complete how to reset it so that i can start again
 ~~~~
 
-The prompt included a screenshot of the completed experiment screen.
-
-### Decision and validation
-
-Checked the documented browser flow and the participant lookup, join endpoint, and room allocation in source. The participant cookie restores a completed run. A fresh browser context or removal of the local site's participant cookie allows a new join and preserves existing PostgreSQL records. Docker Compose status showed the current stack healthy on port 8080. This was an explanation only, so no reset or end-to-end rerun was performed.
-
-## Codex completed-session exit on 2026-12-02
-
-- **Tool** OpenAI Codex (0.171.0-alpha.13.2, as reported by the CLI), PowerShell, ripgrep, read-only Git, Codex file editing tools, the Impeccable launcher, npm, TypeScript, Docker Compose, Python 3.12, pytest, PostgreSQL and psql, Playwright Core 1.58.2 with Microsoft Edge, and curl.
-- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort require manual confirmation.
-- **Skills** Impeccable guided the in-context layout and responsive verification. Emil Design Engineering and Animate guided the existing pointer press feedback, keyboard focus, and reduced-motion behavior.
-
-### Original prompt (verbatim)
+#### Completed-session exit · 13:50
 
 ~~~~text
 \
@@ -1133,24 +1176,7 @@ validation results to ai_prompts.md.\
 Do not stage, commit, or push anything.\
 ~~~~
 
-### Implementation decisions
-
-- The same-origin POST to /api/leave authenticates the participant cookie and checks the stored completed phase. It clears the caller's stored credential hash and expires the matching HttpOnly cookie. The original participant row and its join timestamp still record membership. Seat allocation uses that timestamp to identify unclaimed seats.
-- The secondary button uses the existing press transition and reduced-motion settings. The frontend shows pending and retry feedback, clears the session state, and uses the existing WebSocket effect cleanup. Focus moves to Join experiment. Joining remains an explicit action.
-
-### Validation and limitations
-
-- npm run typecheck and the Docker production build passed. pytest reported 27 passed in Python 3.12, with one Starlette TestClient deprecation warning. The regression test checked the waiting and active phase gates, cross-origin rejection, cookie expiry, revoked REST and WebSocket authentication, a preserved peer credential, and a fresh join.
-- Through the same-origin Nginx WebSocket, the smoke script passed the one-human and three-human conditions. An Edge run completed both rounds in the two-human condition. At 1440px and an emulated 320px, it verified active and completed refresh, the final result and player label, pending and error feedback, keyboard activation and returned focus, WebSocket closure, cookie removal and revocation, unaffected peer restoration, and a fresh join. Inspected both rendered result screens and checked reduced-motion styling.
-- PostgreSQL queries confirmed all three completed outcomes and six submitted votes per completed run. After leaving and rejoining in the two-human condition, the original session still held three participant rows, three messages, six submitted votes, and its result. Only the caller's credential was revoked. The fresh waiting session had its own participant rows and credential.
-- The test flows ran in isolated Compose projects. No restart or database reset was issued against the main app. A read-only check on port 8080 found the updated frontend bundle and backend route. Mobile rendering used browser emulation.
-
-## Codex simulated-participant review on 2026-12-02
-
-- **Tool** OpenAI Codex (0.171.0-alpha.13.2, as reported by the CLI), PowerShell, ripgrep, read-only Git, Codex file editing tools, Docker Compose, Python 3.12 and pytest, PostgreSQL and psql, npm, and TypeScript.
-- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort require manual confirmation. The application's participants use the offline scripted provider and make no model calls.
-
-### Original prompt (verbatim)
+#### Simulated participant refinement · 14:42
 
 ~~~~text
 \
@@ -1206,35 +1232,568 @@ Append this exact prompt and the actual implementation decisions and validation 
 Do not stage, commit, or push anything. Leave all changes for my manual review.\
 ~~~~
 
-The prompt included two screenshots showing repeated first-round phrasing and two near-identical second-round replies.
+</details>
 
-### Implementation decisions
+## Consolidated interview guide and motion pass
 
-- Read the original assessment, then traced the old keyword follow-ups, current-round contribution scores, broad endorsement matching, and independent agent delays. The assessment leaves agent behavior to the implementer. The reported repetition weakens the blind condition in practice.
-- Kept a single offline provider with three distinct room-assigned perspectives. It reads public history, recognizes explicit nominations and withdrawals, chooses among context-specific moves, and screens candidates against earlier messages after removing label tokens. In the final round it applies earlier criteria to a candidate or a concrete decision test. Two discussion turns draw from separate randomized windows within existing YAML bounds.
-- Voting uses eligible labels, distinct topical contributions, the latest explicit public preference of each speaker, and additional weight for current-round signals. A real PostgreSQL run exposed a problem where a withdrawal hid the proposal in the rest of the same turn. The parser now separates endorsements and attributed reasons from the speaker's own contribution. Python regression coverage checks both arrival orders.
-- Kept the shared participant UI and public payload shape. The provider interface and offline startup support the assessment's local demo. A future model could handle more conversational variation. Introducing one for the submission would add external transcript handling and generation latency, fallback, and model-versioning decisions.
-- Updated README.md and created prep.md because it was absent in this checkout. The assessment source was read-only.
+Codex consolidated the interview notes and later refined motion feedback for phase changes, incoming messages, ballot confirmation, and results.
 
-### Validation and limitations
+<details>
+<summary>Development decisions, tools, and validation · 17:18–19:03</summary>
 
-- Python 3.12 and pytest reported 42 passed with one existing Starlette TestClient deprecation warning. Coverage includes the reported repeated-question shape, all six ordered pairs of perspectives, a final round with only earlier context, direct nominations and volunteers, preference withdrawals, agreement between public endorsements and votes, a new proposal in the same turn as a withdrawal, and self-vote eligibility. Compose configuration, the Docker image build, npm run typecheck, and git diff --check passed.
-- The final build passed both rounds through the same-origin Nginx WebSocket in two one-human/two-agent trials, two two-human/one-agent trials, and one all-human trial. Agent replies were distinct within each mixed transcript after masking player labels. In the two-agent trials, stored times showed a 0.469–0.667 second gap with the short test configuration. This checks spacing, while perceived timing remains unmeasured.
-- PostgreSQL confirmed five completed outcomes, 26 messages, and 30 submitted ballots for the final-build trials. Operator queries confirmed all 12 agent ballots selected the scripted round-specific preference. The favored label shifted between rounds in each mixed run. The two-agent runs reused some wording across separate rooms with the same input and perspective assignment.
-- The provider still uses English rules and authored wording. The overlap check catches close lexical repetition. Indirect meaning, semantic paraphrases, and detection by blinded human participants were outside the validation.
+#### Consolidated guide
 
-## Codex consolidated interview guide on 2026-12-02
+- Expanded the existing prep.md into a standalone interview guide. Used the assessment's five-minute format and the checkout's two-human/one-agent configuration for the main demo. Included an isolated short-phase rehearsal, a solo fallback, an architecture diagram, the session and ballot flow, storage and privacy boundaries, agent behavior, a real smoke-test example, and interview questions.
+- Cross-checked the guide against the assessment, implementation, current YAML, and existing validation log. Verified Markdown fences and 19 local file links. Docker Compose accepted the documented mounts and port for all three participant configurations. The Docker daemon was unreachable during this documentation turn, so the guide attributes its PostgreSQL, WebSocket, and application test results to the earlier agent-review run.
 
-- **Tool** OpenAI Codex (0.171.0-alpha.13.2, as reported by the CLI), PowerShell, ripgrep, read-only Git, Codex file editing tools, the Python launcher for Markdown and example checks, and Docker Compose configuration rendering.
-- **Model** The session identified the GPT-6 family. The exact model identifier and reasoning effort require manual confirmation.
+The guide checks used PowerShell, ripgrep, read-only Git, the Python launcher, and Docker Compose configuration rendering.
 
-### Original prompt (verbatim)
+#### Motion refinement
+
+The recorded completion describes CSS refinements to phase changes, status cues, incoming messages, ballot feedback, and tally bars. It reports browser checks, TypeScript, Docker production build, and the same-origin condition checks, with the native Rollup build blocked by Windows Application Control. Those are historical reports. This documentation pass recovered the prompt and metadata.
+
+</details>
+
+<details>
+<summary>Original guide and motion prompts</summary>
+
+#### Consolidated interview guide · 17:18
 
 ~~~~text
 now can you create a prep.md file which breifs everything about the app how this works from a-z what should i walkthrough in the interview architecture of app and what all points to focus on which may impress interviewer i mean a single source of information for me is needed
 ~~~~
 
-### Decisions and validation
+#### Motion refinement · 19:03
 
-- Expanded the existing prep.md into a standalone interview guide. Used the assessment's five-minute format and the checkout's two-human/one-agent configuration for the main demo. Included an isolated short-phase rehearsal, a solo fallback, an architecture diagram, the session and ballot flow, storage and privacy boundaries, agent behavior, a real smoke-test example, and interview questions.
-- Cross-checked the guide against the assessment, implementation, current YAML, and existing validation log. Verified Markdown fences and 19 local file links. Docker Compose accepted the documented mounts and port for all three participant configurations. The Docker daemon was unreachable during this documentation turn, so the guide attributes its PostgreSQL, WebSocket, and application test results to the earlier agent-review run.
+~~~~text
+\
+Refine the existing application with subtle, premium animations and micro-interactions inspired by Linear and Emil Kowalski's design engineering principles.\
+\
+The current dark UI looks good, but interactions and state transitions feel static. I want the application to feel more fluid, responsive, and carefully crafted without becoming distracting.\
+\
+Use the installed skills:\
+\- emil-design-eng\
+\- find-animation-opportunities\
+\- animate\
+\- choreograph\
+\- improve-animations\
+\- animation-performance\
+\- review-animations\
+\
+Inspect the existing interface and identify where motion would meaningfully improve feedback, continuity, and perceived quality.\
+\
+Pay particular attention to:\
+\- Transitions between entry, waiting, discussion, voting, and results.\
+\- Round and phase progression indicators.\
+\- Countdown timer color transitions between normal, warning, and critical states.\
+\- Incoming chat messages.\
+\- Button hover and press feedback.\
+\- Voting selection and confirmation.\
+\- Waiting room and connection status changes.\
+\- Final results and vote distribution reveals.\
+\
+These are suggestions, not mandatory animation requirements. Use your own design engineering judgment to decide what should and should not animate.\
+\
+Motion should feel fast, natural, subtle, and intentional. Prefer refined easing curves, small movements, smooth opacity changes, and responsive interaction feedback.\
+\
+Avoid excessive bouncing, noticeable delays, unnecessary staggering, dramatic page transitions, glowing effects, and decorative animations.\
+\
+Prefer CSS transitions and animations where sufficient. Only introduce an animation library if genuinely necessary.\
+\
+Respect prefers-reduced-motion and ensure animations never interfere with countdown accuracy, WebSocket events, voting, or experiment state transitions.\
+\
+Maintain equal visual treatment of all participants to preserve research neutrality.\
+\
+Do not redesign the existing UI or modify backend logic. This is purely a focused motion and interaction refinement.\
+\
+Inspect the rendered application, review the implemented animations using the installed skills, and remove anything that feels excessive or unnecessary.\
+\
+Run the relevant frontend checks and production build.\
+\
+Append this exact prompt, skills used, implementation decisions, and actual validation results to ai_prompts.md.\
+\
+Do not stage, commit, or push anything.\
+\
+Provide a concise summary of what was animated, why, and how it improves the experience.\
+~~~~
+
+</details>
+
+## Final verification and repository cleanup
+
+The submission audit recorded 42 passing pytest tests and exercised all three conditions through Nginx and PostgreSQL. Follow-up work aligned the README and smoke commands with the assessed local default of one human and two offline agents, two 60-second discussions, and 30-second voting windows.
+
+The authorized index cleanup staged removal of 101 development-only paths, including the original assessment, while preserving all local copies. The assessment remains in earlier public Git history. The developer later supplied the five historical ChatGPT planning prompts now in the appendix. Exact ChatGPT per-turn metadata remains unavailable.
+
+<details>
+<summary>Verification evidence, cleanup, and tools by pass</summary>
+
+#### Submission-readiness audit · 20:11
+
+- Audited the original assessment, current application and tests, Docker files, documentation, and public GitHub main at 948b83c. The committed YAML uses two humans and one simulated agent with 60-second discussions and 30-second voting. The existing unstaged config uses one human and two agents with 60-second discussions and 20-second voting. Tested both versions without editing source or config.
+- Backend pytest reported 42 passed in 16.30 seconds, with one Starlette TestClient deprecation warning. The suite exercised validation, all three conditions, reconnect and room isolation, private and immutable ballots, abstentions, tie handling, and completed-session credential revocation. Host npm ci, typecheck, and production build passed. npm reported zero vulnerabilities and warned about the esbuild install script.
+- Compose validation and the no-cache frontend/backend builds passed. A single Compose startup on a fresh isolated database and a separate launch of the exact tracked YAML reached healthy states. Docker Desktop disconnected during the first build attempt and succeeded after restart. The previously running default stack containers were absent after recovery and the original named database volume remained visible. The audit ran against isolated projects and cleaned up their containers, networks, and test volumes.
+- Each condition passed the same-origin Nginx WebSocket smoke test twice with shortened YAML timings. The working-tree and committed defaults each also completed a full-length smoke run. The two mixed conditions produced distinct messages within each transcript after masking labels. Operator queries confirmed all 18 agent ballots matched their scripted round-specific preferences in those runs.
+- PostgreSQL held nine completed sessions, 41 messages, and 54 submitted ballots across the eight smoke runs and one browser run. Verified composite session foreign keys and the per-round ballot uniqueness constraint in PostgreSQL. The all-human smoke run persisted a three-way tie with a winner among its three joint leaders. A Compose teardown and recreation retained two completed sessions, three messages, and 12 submitted ballots in the test volume at that point, and marked a waiting test session interrupted.
+- Headless Edge at 1440px and an emulated 390px verified waiting, live chat rendered as text, reconnect with restored label/history/timer, private ballots, the shared final result after backend restart, and fresh enrollment while a peer retained the previous result. Observed the normal phase and incoming-message transitions, the opacity-only phase transition with reduced motion, and the absence of an arrival effect on restored history. Physical-device performance was not measured.
+- Protocol role concealment and room isolation passed. Full behavioral blinding remains unverified. Waiting and agent timing can signal the condition, and the server fills eligible human labels in order after shuffling roles. Lexical filtering catches repeats of authored replies, while semantic equivalence, cross-session repetition, and blinded detection rates were not measured.
+- The public repository is reachable and matches local HEAD. A targeted credential-pattern scan found no matches in the tracked tree or four reachable commit snapshots. The local Compose database password is an example default. The assessment file remained read-only. Link delivery by email, the receipt deadline, and the actual four-hour development effort were not independently verified.
+
+The audit found a README and YAML default mismatch, a stale repeat-session walkthrough, and a broken prep link. The local prep guide and slide deck were absent at that point. The saved deck material allotted 1:30 of the five-minute presentation to the demo. The assessment specified a five-minute development presentation followed by a separate local Docker demo.
+
+#### Configuration and README cleanup · 20:26
+
+- Corrected config.yml to one human and two offline simulated agents, two 60-second discussions, and 30-second voting windows. Updated README.md to match those defaults, describe the independent browser profiles required for multiple human seats, document Start new experiment and rejoining, and give Compose-only smoke commands. Removed the broken prep.md link. Clarified offline authored replies, role concealment, behavioral inference, and the single-worker prototype limits.
+- Compose validation, the README startup, the host health endpoint, the production YAML assertion, and the documented full-length solo smoke test all passed. Separate 12-second discussion and 8-second voting configurations passed the same-origin smoke flow for two humans and for three humans. PostgreSQL confirmed three completed sessions with 14 messages and 18 submitted ballots. The isolated test projects and their volumes were removed.
+- The three local README links resolved, and git diff --check passed. A targeted credential-pattern scan found no matches in the tracked working tree or four reachable commit snapshots. The public tree had no tracked cache, interview prep, slide, or private credential file paths. Added ignore rules for local artifacts and the assessment.
+- Public GitHub main at 948b83c still tracks 98 installed skill files under .agents/skills/, .codex/hooks.json, skills-lock.json, and the original assessment Markdown. The ignore rules cover future additions. Excluding already tracked files from the submission requires an authorized Git index change and publication. The original assessment file was kept read-only.
+
+#### Repository hygiene and recovered Codex records · 20:46
+
+- Matched the saved pasted implementation prompt to its original Codex turn. The original implementation used gpt-6.2-sol with high reasoning effort. Updated the implementation and previously verified follow-up metadata fields while preserving prior prompt wording and entries. Added one omitted motion-refinement prompt verbatim from the local transcript. The earlier audit and cleanup entries retain their historical findings.
+- Using the explicitly authorized git rm --cached, staged 101 deletions from the index. This covers 98 installed skill files, .codex/hooks.json, skills-lock.json, and the original assessment Markdown. Verified that all 101 local file SHA-256 digests are unchanged and that every other tracked path remains indexed. The tracked list contained no interview preparation or cache files.
+- Verified ignore coverage for the untracked files, local interview artifacts and caches, and the ChatGPT source appendix. The only unstaged paths are .gitignore, README.md, ai_prompts.md, and config.yml. The staged and unstaged whitespace checks passed. No commit, push, or history rewrite was performed.
+
+The staged removals affect the next commit. Earlier public commits retain their historical copies.
+
+#### Final verification and log completion · 21:18–21:32
+
+- Verified the existing 101 staged deletions cover 98 installed skill files, .codex/hooks.json, skills-lock.json, and the original employer assessment. The local copies remain present and ignored. The 39 indexed paths retain the application, tests, Docker configuration, README, AGENTS.md, and AI log. No interview artifacts or caches are indexed. A targeted credential-pattern scan found no matches in the intended tree or four reachable commit snapshots. GitHub still serves the original assessment at historical commit 948b83c.
+- Docker Compose configuration validation passed. The production YAML parser confirmed one human and two offline agents, two 60-second discussions, and 30-second voting windows. Verified all three README YAML examples, smoke arguments, startup command, and local README links. Reused the prior functional audit and successful smoke runs because application code and runtime settings had not changed since those checks.
+- Staged and unstaged git diff --check passed. The unstaged files are .gitignore, README.md, ai_prompts.md, and config.yml. No new staging, commits, pushes, or history rewrites were performed during final verification.
+
+The developer supplied the five ChatGPT planning prompts at 21:28. The 21:32 editorial pass organized the log, compared the original prompt blocks before and after the edit, and checked Git whitespace. Prior validation results describe the runs in which they were recorded.
+
+#### Recorded tools
+
+The final audit used Codex execution and web tools, the repository review-animations skill, and PowerShell 5.1.26100.9818, Git 2.56.0.windows.2, ripgrep 15.2.0, curl 8.22.0, Node.js 24.21.0, npm 11.19.0, TypeScript 5.9.3, Vite 7.3.8, Docker Desktop 4.94.0, Docker Engine 29.8.2, Compose 5.5.1, Python 3.12.16, pytest 9.0.2, websockets 16.0, PostgreSQL 17.12 and psql, and Playwright Core 1.58.2 with Edge 158.0.4370.45. Repository hygiene also used read-only SQLite to inspect local turn metadata and an exact-name Google Drive search during an earlier verification pass. The editorial pass used PowerShell, ripgrep, Node.js, and read-only Git.
+
+</details>
+
+<details>
+<summary>Original verification, cleanup, and documentation prompts</summary>
+
+#### Submission-readiness audit · 20:11
+
+~~~~text
+\
+Perform a final independent submission-readiness audit of this project against the original Max Planck technical assessment Markdown file.\
+\
+Read the original assessment, actual source code, config.yml, Docker setup, README.md, ai_prompts.md, prep.md, tests, and current Git status.\
+\
+Do not simply rely on claims in the documentation.\
+\
+Create a requirement-by-requirement compliance report with the following statuses:\
+\- Fully satisfied\
+\- Partially satisfied\
+\- Missing\
+\- Not independently verified\
+\
+For each requirement, identify the relevant implementation files and actual supporting evidence.\
+\
+Verify:\
+\- All three experimental conditions\
+\- Participant anonymity and session isolation\
+\- Waiting room and real-time communication\
+\- Server-authoritative timers and both discussion rounds\
+\- AI message generation and voting behavior\
+\- Duplicate response prevention\
+\- Vote validation, tie-breaking, and final results\
+\- PostgreSQL persistence\
+\- Starting another experiment after completion\
+\- Docker startup from a clean environment\
+\- Latest frontend changes and animations\
+\- Automated and integration test results\
+\- README accuracy\
+\- AI usage log completeness\
+\- Exact model and tool identifiers\
+\- Repository hygiene and absence of credentials\
+\
+Review the five-minute interview preparation against the actual interview instructions. The presentation should emphasize the development process, AI collaboration, problem-solving, and trade-offs, with the live demo prepared separately.\
+\
+Identify any inaccurate or outdated claims in prep.md and README.md.\
+\
+Do not add optional features or redesign the application. This is a final verification task.\
+\
+Classify findings as:\
+1\. Submission blockers\
+2\. Important issues\
+3\. Acceptable prototype limitations\
+4\. Optional future improvements\
+\
+Run relevant tests and builds where possible. Report actual results.\
+\
+Do not fabricate test results, model information, or development time.\
+\
+Append this prompt and actual findings to ai_prompts.md.\
+\
+Do not stage, commit, or push anything.\
+\
+Conclude with a clear verdict on whether the project is ready for submission and what, if anything, must be corrected first.\
+~~~~
+
+#### Configuration and README cleanup · 20:26
+
+~~~~text
+\
+Complete the final submission cleanup based on the findings from\
+the latest independent assessment audit.\
+\
+The functional implementation has passed verification. Do not add\
+features, redesign the UI, or modify the experiment architecture.\
+\
+Make the following focused corrections:\
+\
+1\. Set the public default configuration to one human and two\
+&#x20;  simulated agents, with two 60-second discussion rounds and\
+&#x20;  30-second voting windows.\
+\
+2\. Update README.md so that the quick start, configuration examples,\
+&#x20;  smoke-test commands, and participant requirements exactly match\
+&#x20;  the actual default configuration.\
+\
+3\. Update repeat-session instructions to explain the existing\
+&#x20;  "Start new experiment" functionality.\
+\
+4\. Explain that independent browser profiles are required when\
+&#x20;  testing configurations with multiple human participants.\
+\
+5\. Remove the broken prep.md link from the public README.\
+&#x20;  Interview preparation is separate from application documentation.\
+\
+6\. Ensure the README accurately describes the offline rule-based\
+&#x20;  agents, participant-facing role concealment, behavioral blinding\
+&#x20;  limitations, and other documented prototype trade-offs.\
+\
+7\. Review ai_prompts.md for completeness. Preserve every actual\
+&#x20;  prompt and verified model identifier. Identify any missing\
+&#x20;  ChatGPT prompts or model information that I must supply manually.\
+&#x20;  Do not fabricate missing entries.\
+\
+8\. Verify that local caches, third-party installed skills, local\
+&#x20;  Codex configurations, interview preparation files, credentials,\
+&#x20;  and the original assessment document are not unintentionally\
+&#x20;  included in the public repository.\
+\
+9\. Verify the corrected configuration and README instructions.\
+&#x20;  Run the relevant validation checks and report actual results.\
+\
+Keep the changes minimal. The application has already passed\
+the functional audit, so do not repeat unnecessary development.\
+\
+Append this exact prompt and the actual changes and validation\
+results to ai_prompts.md.\
+\
+Do not stage, commit, or push anything.\
+\
+Provide a concise final handoff identifying:\
+\- Files changed\
+\- Issues resolved\
+\- Information still required from me\
+\- Whether the repository is ready for submission\
+~~~~
+
+#### Repository hygiene and AI usage review · 20:46
+
+~~~~text
+\
+Complete the final repository hygiene and AI usage documentation.\
+\
+I have supplied chatgpt_prompt_log_appendix.md containing earlier\
+ChatGPT prompts from the development process.\
+\
+\- Merge this appendix into ai_prompts.md without losing existing entries.\
+\- Preserve actual prompt wording and explicitly documented redactions.\
+\- Recover the original Codex implementation model and reasoning\
+&#x20; effort from local session metadata if available.\
+\- Do not fabricate unavailable model information.\
+\- Check for any remaining missing AI usage entries.\
+\
+Inspect all tracked files using git ls-files.\
+\
+I authorize targeted git rm --cached operations solely to untrack:\
+\
+\- Third-party installed agent skills.\
+\- Local Codex configuration and hooks.\
+\- Development-only skills lockfiles.\
+\- The original employer-provided assessment document.\
+\- Local interview preparation artifacts and caches.\
+\
+Preserve all corresponding local files.\
+\
+Do not remove application source code, tests, Docker files,\
+configuration, AGENTS.md, README.md, or ai_prompts.md.\
+\
+Ensure .gitignore prevents accidental re-addition of local files.\
+\
+Do not modify application functionality or introduce new features.\
+\
+Do not rewrite Git history, commit, or push anything.\
+\
+Append this exact prompt and actual cleanup results to ai_prompts.md.\
+\
+Provide a final summary of:\
+\- AI usage log completeness.\
+\- Files removed from Git tracking.\
+\- Remaining unknown model identifiers.\
+\- Current staged and unstaged changes.\
+\- Final submission readiness.\
+~~~~
+
+#### Interrupted verification request · 21:18
+
+~~~~text
+\
+Complete the final submission preparation for the Max Planck technical assessment.\
+\
+The application has already passed the functional audit and final configuration validation. Do not introduce any new features, UI changes, or architectural modifications.\
+\
+1\. Complete the mandatory AI usage log.\
+\
+\- Read chatgpt_prompt_log_appendix.md from the project root.\
+\- Merge its contents into ai_prompts.md.\
+\- Preserve all existing entries, original prompt wording, chronological context, and documented redactions.\
+\- Recover the exact model and tool identifiers used during the initial Codex implementation from available local session metadata.\
+\- Include reasoning effort where verified.\
+\- Do not fabricate unavailable historical model identifiers, prompts, test results, or development time.\
+\- Clearly identify any information that still requires my manual confirmation.\
+\- Append this exact prompt and the actual cleanup results to ai_prompts.md.\
+\
+2\. Complete repository hygiene.\
+\
+Inspect the tracked files and .gitignore.\
+\
+I authorize targeted git rm --cached operations to remove the following from Git tracking while preserving the local files:\
+\
+\- Installed third-party agent skills.\
+\- Local Codex configuration and hooks.\
+\- Development-only skills lockfiles.\
+\- Original employer-provided assessment Markdown file.\
+\- Standalone ChatGPT prompt appendix after merging.\
+\- Local interview preparation artifacts and caches.\
+\
+Ensure these files are appropriately ignored to prevent accidental re-addition.\
+\
+Preserve all application source code, tests, Docker configuration, config.yml, README.md, AGENTS.md, and ai_prompts.md.\
+\
+Do not rewrite Git history. Report any previously published sensitive or employer-provided content that remains accessible in history.\
+\
+3\. Perform final submission verification.\
+\
+Confirm that:\
+\
+\- README.md matches config.yml.\
+\- The default configuration is one human and two simulated agents.\
+\- Discussion rounds last 60 seconds and voting windows last 30 seconds.\
+\- All three experimental conditions remain configurable.\
+\- The documented Docker startup command is correct.\
+\- The AI usage log satisfies the original assessment requirements as far as the available records allow.\
+\- No credentials, unnecessary local tooling, or private documents remain in the intended submission tree.\
+\- git diff --check passes.\
+\
+Reuse the existing verified functional test results unless application code or runtime configuration changes require additional testing.\
+\
+4\. Provide a concise final handoff.\
+\
+Report:\
+\- Files modified.\
+\- Files removed from Git tracking.\
+\- AI usage log completeness.\
+\- Any remaining unverified model identifiers.\
+\- Current staged and unstaged changes.\
+\- Any remaining submission blockers.\
+\- Final verdict: READY or NOT READY FOR SUBMISSION.\
+\
+Do not commit, push, deploy, or publish anything.\
+\
+Leave all changes for my manual review and approval.\
+\
+Keep this task strictly limited to final documentation, repository hygiene, and submission verification.\
+~~~~
+
+#### Final verification request · 21:19
+
+~~~~text
+\
+Complete the final submission preparation using the existing\
+ai_prompts.md file.\
+\
+Do not look for chatgpt_prompt_log_appendix.md. It is not available\
+and is not a required submission file.\
+\
+1\. Review the existing ai_prompts.md and preserve all recorded prompts,\
+&#x20;  development decisions, model identifiers, and validation results.\
+\
+2\. Recover any missing Codex model identifiers and prompts from\
+&#x20;  available local session metadata.\
+\
+3\. Identify any missing ChatGPT conversation prompts that require\
+&#x20;  manual addition. Do not fabricate them or claim the log is complete\
+&#x20;  if entries are missing.\
+\
+4\. Complete repository hygiene by untracking development-only agent\
+&#x20;  skills, Codex hooks, local tooling, caches, interview artifacts,\
+&#x20;  and the original assessment document while preserving local files.\
+\
+&#x20;  Targeted git rm --cached operations are authorized for these files.\
+\
+5\. Ensure README.md, config.yml, and the documented startup and\
+&#x20;  testing instructions remain consistent.\
+\
+6\. Verify that no credentials or unnecessary files are included\
+&#x20;  in the intended submission tree.\
+\
+7\. Append this exact prompt and the actual cleanup results to\
+&#x20;  the existing ai_prompts.md.\
+\
+Do not introduce new features or modify application functionality.\
+Do not rewrite Git history.\
+\
+Do not stage unrelated changes, commit, or push anything.\
+\
+Provide a concise final report identifying remaining submission\
+blockers and any information I must supply manually.\
+~~~~
+
+#### ChatGPT planning prompt documentation · 21:28
+
+~~~~text
+\
+Complete the pending earlier ChatGPT conversation section in the\
+existing ai_prompts.md file around line 982.\
+\
+The following are original user prompts from my ChatGPT\
+requirements-analysis and planning conversation.\
+\
+Tool: OpenAI ChatGPT\
+Model family: GPT-6.2, as identified in the conversation.\
+Exact historical per-turn model identifiers and reasoning effort:\
+Unavailable for independent verification.\
+\
+Prompt 1 — Requirements analysis:\
+\
+[Employer-provided email and original technical assessment text\
+omitted from this public log. The original assessment remains\
+available locally.]\
+\
+this is the best appoutunityi can get right now please do this carefully and i wan tot grab thisoppurtunity firstly understand me breifly what are they asking after that we can start bilding this and make it a fking good submission\
+\
+Prompt 2 — Development prerequisites:\
+\
+firstly give me prerequsites needed for this\
+\
+Prompt 3 — AI tooling selection:\
+\
+can i use chatgpt coword same like claude code like an extension and do this task?\
+\
+Prompt 4 — Implementation planning:\
+\
+create a codex cammand to start building this i am in the folder right now with this md file i  the folder too make it a quality comand to build quality proudct and should i set GPT 6.2 SOL effort to high or extra hight and its dies not commit automaticlaly after creatinf code right which i need so that i can review\
+\
+Prompt 5 — Agent instruction organization:\
+\
+so should i paste it directly into the text box or create agents.md file or what is best approach\
+\
+Preserve the original wording, including spelling and grammatical\
+errors, because this is an actual AI usage record.\
+\
+Replace the corresponding pending section with these entries.\
+\
+Preserve all existing Codex prompts, verified model identifiers,\
+implementation decisions, and test results.\
+\
+Do not create a separate appendix file.\
+\
+Check whether any subsequent ChatGPT development prompts remain\
+missing. Explicitly identify unavailable entries rather than\
+fabricating them or claiming complete coverage.\
+\
+Append this exact request to the AI usage log.\
+\
+Do not modify application code, repeat functional audits,\
+introduce features, commit, or push anything.\
+\
+Provide a concise final summary.
+
+also polish my given prompts like i asked can i use codex same as claude code which is dumb ass questions so polish the given prompts and add it so that they look so good and can impress interviewer in the way of prompting i do\
+~~~~
+
+#### Development log editorial refinement · 21:32
+
+~~~~text
+\
+Refine the existing ai_prompts.md into a concise, professional AI-assisted development record.\
+\
+Make OpenAI Codex the primary focus of the document, as it was the coding agent responsible for implementing, modifying, and testing the application.\
+\
+\- Add a concise introduction explaining the AI-assisted development workflow.\
+\- Clearly document the verified Codex model, version, and reasoning effort.\
+\- Organize Codex entries chronologically by development phase.\
+\- Improve headings, formatting, descriptions, and readability.\
+\- Group repetitive verification and repository cleanup prompts.\
+\- Use collapsible sections for lengthy original prompts.\
+\- Remove redundant retrospectively polished interview-practice prompts.\
+\- Move the earlier ChatGPT planning prompts into a compact appendix, identifying ChatGPT's supporting role in planning and prompt preparation.\
+\- Preserve original development prompts and actual validation results.\
+\- Transparently mark any redactions of profanity or private information.\
+\- Correct outdated metadata statements using subsequently verified information.\
+\
+The document should read like a structured engineering development log rather than a raw conversation transcript.\
+\
+Do not fabricate prompts, conceal AI tool usage, or misrepresent the development history.\
+\
+Modify only ai_prompts.md.\
+\
+Do not modify application code, run unnecessary tests, stage, commit, or push anything.\
+~~~~
+
+</details>
+
+## Appendix — ChatGPT planning
+
+OpenAI ChatGPT supported requirements analysis, development prerequisites, coding-tool selection, and preparation of the initial Codex task and project instructions before implementation.
+
+- **Tool** OpenAI ChatGPT
+- **Reported model family** GPT-6.2, as identified by the developer from the conversation
+- **Exact per-turn model identifiers and reasoning effort** Unavailable for independent verification
+
+The developer supplied five prompts in conversation order. The available records do not establish whether there were later ChatGPT development turns. The bracketed note in the first prompt marks the developer’s omission of the employer email and assessment text. Original wording, including informal language, is preserved.
+
+<details>
+<summary>Five original ChatGPT planning prompts</summary>
+
+#### Requirements analysis
+
+~~~~text
+[Employer-provided email and original technical assessment text
+omitted from this public log. The original assessment remains
+available locally.]
+
+this is the best appoutunityi can get right now please do this carefully and i wan tot grab thisoppurtunity firstly understand me breifly what are they asking after that we can start bilding this and make it a fking good submission
+~~~~
+
+#### Development prerequisites
+
+~~~~text
+firstly give me prerequsites needed for this
+~~~~
+
+#### AI tooling selection
+
+~~~~text
+can i use chatgpt coword same like claude code like an extension and do this task?
+~~~~
+
+#### Implementation planning
+
+~~~~text
+create a codex cammand to start building this i am in the folder right now with this md file i  the folder too make it a quality comand to build quality proudct and should i set GPT 6.2 SOL effort to high or extra hight and its dies not commit automaticlaly after creatinf code right which i need so that i can review
+~~~~
+
+#### Agent instruction organization
+
+~~~~text
+so should i paste it directly into the text box or create agents.md file or what is best approach
+~~~~
+
+</details>
